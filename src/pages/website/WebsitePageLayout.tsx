@@ -76,7 +76,7 @@ export default function WebsitePageLayout({
                 ABOKI BUREAU DE CHANGE
               </span>
               <span className="block text-[11px] font-bold uppercase tracking-widest text-red-600 mt-1">
-                Trusted FX & Global Travels
+                FX Rates & Global Travels
               </span>
             </div>
           </Link>

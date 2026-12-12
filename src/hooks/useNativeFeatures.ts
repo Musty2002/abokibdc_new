@@ -129,14 +129,27 @@ export function useNativeFeatures() {
     });
   }, [isNative]);
 
-  // Open external URL in browser
+  // Open external URL in browser or native handler
   const openExternalUrl = useCallback(async (url: string) => {
-    if (!isNative) {
-      window.open(url, '_blank');
+    if (url.startsWith("tel:") || url.startsWith("mailto:")) {
+      const link = document.createElement("a");
+      link.href = url;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
       return;
     }
 
-    await Browser.open({ url });
+    if (!isNative) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    try {
+      await Browser.open({ url });
+    } catch {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
   }, [isNative]);
 
   // Get network status

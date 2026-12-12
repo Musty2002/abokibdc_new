@@ -451,7 +451,7 @@ export default function AbokiWebsite() {
                 ABOKI BUREAU DE CHANGE
               </h1>
               <p className="text-[11px] font-bold uppercase tracking-widest text-red-600 mt-1">
-                Trusted FX & Global Travels
+                FX Rates & Global Travels
               </p>
             </div>
           </div>
@@ -1352,7 +1352,7 @@ export default function AbokiWebsite() {
                 About Aboki Bureau De Change
               </span>
               <h2 className="text-3xl sm:text-4xl font-['Playfair_Display',Georgia,serif] font-black text-slate-900 leading-tight">
-                Nigeria's Trusted Foreign Exchange & Travel Institution
+                Nigeria's Foreign Exchange & Travel Institution
               </h2>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
                 Aboki Bureau De Change Limited is a premier financial services institution providing foreign currency exchange across Nigeria. For over a decade, we have delivered transparent, secure, and real-time foreign currency exchange for individuals, travelers, diplomats, and corporate organizations.
@@ -1362,7 +1362,7 @@ export default function AbokiWebsite() {
                   <Award className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
                   <div>
                     <h4 className="text-sm font-bold text-slate-900">
-                      Trusted & Transparent
+                      Clear & Transparent
                     </h4>
                     <p className="text-xs text-slate-600 mt-0.5">
                       Competitive market rates, verified banknotes, and strict customer security standards.

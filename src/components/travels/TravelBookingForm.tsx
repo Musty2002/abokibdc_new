@@ -127,11 +127,24 @@ export default function TravelBookingForm({
   };
 
   const handleOpenExternal = async (url: string) => {
-    if (Capacitor.isNativePlatform()) {
-      await Browser.open({ url });
-    } else {
-      window.location.href = url;
+    if (url.startsWith("tel:") || url.startsWith("mailto:")) {
+      const link = document.createElement("a");
+      link.href = url;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      return;
     }
+
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await Browser.open({ url });
+        return;
+      } catch {
+        // Fallback below
+      }
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

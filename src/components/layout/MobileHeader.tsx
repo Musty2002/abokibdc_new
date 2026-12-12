@@ -29,7 +29,7 @@ const MobileHeader = ({
               Aboki Bureau De Change
             </h1>
             <p className="text-[10px] font-medium text-white/80 tracking-wide uppercase leading-none mt-0.5 truncate">
-              Trusted FX & Global Travels
+              FX Rates & Global Travels
             </p>
           </div>
         </div>

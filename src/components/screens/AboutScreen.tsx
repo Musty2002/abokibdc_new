@@ -87,29 +87,38 @@ const AboutScreen = forwardRef<HTMLDivElement, AboutScreenProps>(
         {/* Contact */}
         <h3 className="text-sm font-semibold text-foreground mb-2">Contact Us</h3>
         <div className="bg-card rounded-xl p-3 shadow-lg mb-3">
-          <div className="space-y-2.5">
-            <a
-              href="mailto:abokibdcs@gmail.com"
-              className="flex items-center gap-2 text-card-foreground"
-            >
-              <Mail className="w-4 h-4 text-primary" />
-              <span className="text-xs">Support Email: abokibdcs@gmail.com</span>
-            </a>
+          <div className="space-y-3">
             <a
               href="tel:+2347064937199"
-              className="flex items-center gap-2 text-card-foreground"
+              className="flex items-center gap-2.5 text-card-foreground active:opacity-70"
             >
-              <Phone className="w-4 h-4 text-primary" />
-              <span className="text-xs">Phone: +2347064937199</span>
+              <Phone className="w-4 h-4 text-primary shrink-0" />
+              <div className="flex flex-col">
+                <span className="text-[11px] font-semibold text-muted-foreground">Contact Us:</span>
+                <span className="text-xs font-medium">+2347064937199</span>
+              </div>
             </a>
             <a
               href="https://wa.me/2347064937199"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-card-foreground"
+              className="flex items-center gap-2.5 text-card-foreground active:opacity-70"
             >
-              <MessageCircle className="w-4 h-4 text-green-500" />
-              <span className="text-xs">WhatsApp: +2347064937199</span>
+              <MessageCircle className="w-4 h-4 text-green-500 shrink-0" />
+              <div className="flex flex-col">
+                <span className="text-[11px] font-semibold text-muted-foreground">Whatsapp Support:</span>
+                <span className="text-xs font-medium">+2347064937199</span>
+              </div>
+            </a>
+            <a
+              href="mailto:abokibdcs@gmail.com?subject=Support%20Request"
+              className="flex items-center gap-2.5 text-card-foreground active:opacity-70"
+            >
+              <Mail className="w-4 h-4 text-primary shrink-0" />
+              <div className="flex flex-col">
+                <span className="text-[11px] font-semibold text-muted-foreground">Email Us:</span>
+                <span className="text-xs font-medium">abokibdcs@gmail.com</span>
+              </div>
             </a>
           </div>
         </div>
