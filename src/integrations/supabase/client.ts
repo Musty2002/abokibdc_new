@@ -40,9 +40,64 @@ function cleanFirestoreData(obj: Record<string, any>): Record<string, any> {
   return cleaned;
 }
 
+const LIVE_SYNC_TABLES = new Set([
+  'cities',
+  'currencies',
+  'branches',
+  'branch_rates',
+  'member_applications',
+]);
+
+function emitDbUpdated(table?: string) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('aboki-db-updated', { detail: { table } }));
+}
+
+function toFiniteNumber(value: any, fallback: number | null = null): number | null {
+  if (value === null || value === undefined || value === '') return fallback;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : fallback;
+}
+
 function makeDocId(prefix: string): string {
   const rand = Math.random().toString(36).substring(2, 10);
   return `${prefix}-${Date.now()}-${rand}`;
+}
+
+export function subscribeToLiveCatalog(onChange: () => void): () => void {
+  const watchedCollections = ['cities', 'branches', 'branch_rates'];
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const scheduleRefresh = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      onChange();
+    }, 250);
+  };
+
+  const unsubs = watchedCollections.map((colName) => {
+    let initialized = false;
+    return onSnapshot(
+      collection(db, colName),
+      (snapshot) => {
+        if (!initialized) {
+          initialized = true;
+          return;
+        }
+        if (snapshot.docChanges().length > 0) {
+          scheduleRefresh();
+        }
+      },
+      (error) => {
+        console.warn(`Live catalog sync warning on ${colName}:`, error);
+      }
+    );
+  });
+
+  return () => {
+    if (timer) clearTimeout(timer);
+    unsubs.forEach((u) => u());
+  };
 }
 
 function applyCollectionDefaults(table: string, id: string, item: Record<string, any>): Record<string, any> {
@@ -70,34 +125,42 @@ function applyCollectionDefaults(table: string, id: string, item: Record<string,
         created_at: base.created_at || now,
         updated_at: now,
       };
-    case 'branches':
+    case 'branches': {
+      const lat = toFiniteNumber(base.latitude, null);
+      const lng = toFiniteNumber(base.longitude, null);
+      const rating = toFiniteNumber(base.rating, 5.0) ?? 5.0;
+      const reviewCount = toFiniteNumber(base.review_count, 0) ?? 0;
       return {
         id,
         city_id: String(base.city_id || ''),
-        name: String(base.name || ''),
-        address: String(base.address || ''),
-        whatsapp_number: base.whatsapp_number ?? null,
-        operating_hours: String(base.operating_hours || '8:00 AM - 5:00 PM'),
-        rating: typeof base.rating === 'number' ? base.rating : 5.0,
-        review_count: typeof base.review_count === 'number' ? base.review_count : 0,
-        latitude: typeof base.latitude === 'number' ? base.latitude : null,
-        longitude: typeof base.longitude === 'number' ? base.longitude : null,
+        name: String(base.name || '').trim().slice(0, 120),
+        address: String(base.address || '').trim().slice(0, 300),
+        whatsapp_number: base.whatsapp_number ? String(base.whatsapp_number).trim().slice(0, 40) : null,
+        operating_hours: String(base.operating_hours || '8:00 AM - 5:00 PM').trim().slice(0, 120),
+        rating: Math.max(0, Math.min(5, rating)),
+        review_count: Math.max(0, reviewCount),
+        latitude: lat !== null && lat >= -90 && lat <= 90 ? lat : null,
+        longitude: lng !== null && lng >= -180 && lng <= 180 ? lng : null,
         is_active: base.is_active ?? true,
         created_at: base.created_at || now,
         updated_at: now,
       };
-    case 'branch_rates':
+    }
+    case 'branch_rates': {
+      const buyRate = toFiniteNumber(base.buy_rate, 0) ?? 0;
+      const sellRate = toFiniteNumber(base.sell_rate, 0) ?? 0;
       return {
         id,
         branch_id: String(base.branch_id || ''),
         currency_id: String(base.currency_id || ''),
-        denomination: base.denomination ?? null,
-        buy_rate: Number(base.buy_rate || 0),
-        sell_rate: Number(base.sell_rate || 0),
+        denomination: base.denomination ? String(base.denomination).trim().slice(0, 50) : null,
+        buy_rate: Math.max(0, Math.min(1000000, buyRate)),
+        sell_rate: Math.max(0, Math.min(1000000, sellRate)),
         updated_by: base.updated_by ?? auth.currentUser?.uid ?? null,
         created_at: base.created_at || now,
         updated_at: now,
       };
+    }
     case 'rate_alerts':
       return {
         id,
@@ -178,6 +241,28 @@ function applyCollectionDefaults(table: string, id: string, item: Record<string,
         status: ['pending', 'contacted', 'confirmed', 'cancelled'].includes(base.status)
           ? base.status
           : 'pending',
+        created_at: base.created_at || now,
+        updated_at: now,
+      };
+    case 'member_applications':
+      return {
+        id,
+        reference_code: String(base.reference_code || `ABM-${Date.now().toString().slice(-4)}`).slice(0, 30),
+        full_name: String(base.full_name || '').trim().slice(0, 120),
+        phone: String(base.phone || '').trim().slice(0, 40),
+        whatsapp_number: base.whatsapp_number ? String(base.whatsapp_number).trim().slice(0, 40) : null,
+        email: base.email ? String(base.email).trim().slice(0, 160) : null,
+        branch_name: String(base.branch_name || '').trim().slice(0, 120),
+        city_name: String(base.city_name || '').trim().slice(0, 80),
+        address: String(base.address || '').trim().slice(0, 300),
+        operating_hours: base.operating_hours ? String(base.operating_hours).trim().slice(0, 120) : null,
+        notes: base.notes ? String(base.notes).trim().slice(0, 600) : null,
+        source: base.source === 'website' ? 'website' : 'mobile_app',
+        status: ['pending', 'approved', 'rejected'].includes(base.status) ? base.status : 'pending',
+        approved_branch_id: base.approved_branch_id ? String(base.approved_branch_id).slice(0, 128) : null,
+        approved_city_id: base.approved_city_id ? String(base.approved_city_id).slice(0, 128) : null,
+        reviewed_by: base.reviewed_by ? String(base.reviewed_by).slice(0, 128) : null,
+        reviewed_at: base.reviewed_at ? String(base.reviewed_at).slice(0, 50) : null,
         created_at: base.created_at || now,
         updated_at: now,
       };
@@ -378,6 +463,10 @@ class FirestoreQueryBuilder {
           }
         }
 
+        if (created.length > 0 && LIVE_SYNC_TABLES.has(this.table)) {
+          emitDbUpdated(this.table);
+        }
+
         const hydrated = await this.hydrateRelations(created);
         const result = this.isSingle || this.isMaybeSingle ? hydrated[0] ?? null : hydrated;
         return { data: result, error: null };
@@ -405,6 +494,10 @@ class FirestoreQueryBuilder {
           }
         }
 
+        if (updated.length > 0 && LIVE_SYNC_TABLES.has(this.table)) {
+          emitDbUpdated(this.table);
+        }
+
         const hydrated = await this.hydrateRelations(updated);
         const result = this.isSingle || this.isMaybeSingle ? hydrated[0] ?? null : hydrated;
         return { data: result, error: null };
@@ -418,6 +511,9 @@ class FirestoreQueryBuilder {
           } catch (error) {
             handleFirestoreError(error, OperationType.DELETE, `${this.table}/${docId}`);
           }
+        }
+        if (matching.length > 0 && LIVE_SYNC_TABLES.has(this.table)) {
+          emitDbUpdated(this.table);
         }
         return { data: matching, error: null };
       }
@@ -511,8 +607,16 @@ class FirestoreRealtimeChannel {
             const oldDoc = this.previousRates[change.doc.id] || newDoc;
             this.previousRates[change.doc.id] = newDoc;
 
-            if (initialized && change.type === 'modified') {
-              callback({ new: newDoc, old: oldDoc });
+            if (
+              initialized &&
+              (change.type === 'modified' ||
+                change.type === 'added' ||
+                change.type === 'removed')
+            ) {
+              if (change.type === 'modified') {
+                callback({ new: newDoc, old: oldDoc });
+              }
+              emitDbUpdated('branch_rates');
             }
           });
           initialized = true;

@@ -72,7 +72,7 @@ export default function WebsitePageLayout({
               className="w-12 h-12 rounded-full object-cover ring-2 ring-red-600/30 shadow-sm shrink-0"
             />
             <div>
-              <span className="block font-['Playfair_Display',Georgia,serif] font-black text-lg sm:text-xl text-slate-950 tracking-tight leading-none">
+              <span className="block font-sans font-bold text-lg sm:text-xl text-slate-950 tracking-tight leading-none">
                 ABOKI BUREAU DE CHANGE
               </span>
               <span className="block text-[11px] font-bold uppercase tracking-widest text-red-600 mt-1">
@@ -193,7 +193,7 @@ export default function WebsitePageLayout({
                   alt="Aboki BDC"
                   className="w-10 h-10 rounded-full object-cover ring-2 ring-red-500/40"
                 />
-                <h3 className="font-['Playfair_Display',Georgia,serif] font-black text-lg text-white">
+                <h3 className="font-sans font-bold text-lg text-white">
                   ABOKI BUREAU DE CHANGE
                 </h3>
               </div>

@@ -37,11 +37,23 @@ export default function AdminCities() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingCity, setEditingCity] = useState<City | null>(null);
   const [cityName, setCityName] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [cityToDelete, setCityToDelete] = useState<City | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     fetchCities();
   }, []);
+
+  function getReadableError(error: any, fallback: string) {
+    const raw = error?.message || '';
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed?.error || fallback;
+    } catch {
+      return raw || fallback;
+    }
+  }
 
   async function fetchCities() {
     try {
@@ -78,45 +90,64 @@ export default function AdminCities() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    
-    if (!cityName.trim()) {
+
+    const cleanName = cityName.trim();
+    if (!cleanName) {
       toast({
         title: 'Error',
-        description: 'Please enter a city name',
+        description: 'Please enter a town or city name',
         variant: 'destructive',
       });
       return;
     }
 
+    const duplicate = cities.find(
+      (c) =>
+        c.name.trim().toLowerCase() === cleanName.toLowerCase() &&
+        (!editingCity || c.id !== editingCity.id)
+    );
+    if (duplicate) {
+      toast({
+        title: 'Already Exists',
+        description: `"${duplicate.name}" is already in your cities list.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
       if (editingCity) {
-        // Update existing city
         const { error } = await supabase
           .from('cities')
-          .update({ name: cityName.trim() })
+          .update({ name: cleanName })
           .eq('id', editingCity.id);
 
         if (error) throw error;
 
         setCities(prev =>
-          prev.map(c =>
-            c.id === editingCity.id ? { ...c, name: cityName.trim() } : c
-          )
+          prev
+            .map(c => (c.id === editingCity.id ? { ...c, name: cleanName } : c))
+            .sort((a, b) => a.name.localeCompare(b.name))
         );
 
-        toast({ title: 'Success', description: 'City updated successfully' });
+        toast({ title: 'Success', description: 'City updated live on app & website' });
       } else {
-        // Create new city
         const { data, error } = await supabase
           .from('cities')
-          .insert({ name: cityName.trim() })
+          .insert({ name: cleanName, is_active: true })
           .select()
           .single();
 
         if (error) throw error;
 
-        setCities(prev => [...prev, { ...data, branchCount: 0 }].sort((a, b) => a.name.localeCompare(b.name)));
-        toast({ title: 'Success', description: 'City created successfully' });
+        setCities(prev =>
+          [...prev, { ...data, branchCount: 0 }].sort((a, b) => a.name.localeCompare(b.name))
+        );
+        toast({
+          title: 'City Added',
+          description: `"${cleanName}" is now live across the app, website & branch form.`,
+        });
       }
 
       setIsDialogOpen(false);
@@ -124,10 +155,12 @@ export default function AdminCities() {
       setEditingCity(null);
     } catch (error: any) {
       toast({
-        title: 'Error',
-        description: error.message || 'Failed to save city',
+        title: 'Error Saving City',
+        description: getReadableError(error, 'Failed to save city'),
         variant: 'destructive',
       });
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -140,7 +173,7 @@ export default function AdminCities() {
     if (error) {
       toast({
         title: 'Error',
-        description: 'Failed to update city status',
+        description: getReadableError(error, 'Failed to update city status'),
         variant: 'destructive',
       });
       return;
@@ -158,7 +191,7 @@ export default function AdminCities() {
     });
   }
 
-  async function deleteCity(city: City) {
+  function requestDeleteCity(city: City) {
     if (city.branchCount && city.branchCount > 0) {
       toast({
         title: 'Cannot delete',
@@ -167,26 +200,29 @@ export default function AdminCities() {
       });
       return;
     }
+    setCityToDelete(city);
+  }
 
-    if (!confirm('Are you sure you want to delete this city?')) {
-      return;
-    }
+  async function confirmDeleteCity() {
+    if (!cityToDelete) return;
+    const target = cityToDelete;
+    setCityToDelete(null);
 
     const { error } = await supabase
       .from('cities')
       .delete()
-      .eq('id', city.id);
+      .eq('id', target.id);
 
     if (error) {
       toast({
         title: 'Error',
-        description: 'Failed to delete city',
+        description: getReadableError(error, 'Failed to delete city'),
         variant: 'destructive',
       });
       return;
     }
 
-    setCities(prev => prev.filter(c => c.id !== city.id));
+    setCities(prev => prev.filter(c => c.id !== target.id));
     toast({ title: 'Success', description: 'City deleted successfully' });
   }
 
@@ -216,9 +252,9 @@ export default function AdminCities() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Cities</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Cities & Towns</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Manage operating locations
+            Manage operating locations (changes reflect live on app & website)
           </p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -231,17 +267,18 @@ export default function AdminCities() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>
-                {editingCity ? 'Edit City' : 'Add New City'}
+                {editingCity ? 'Edit City / Town' : 'Add New City / Town'}
               </DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="name">City Name</Label>
+                <Label htmlFor="name">City / Town Name</Label>
                 <Input
                   id="name"
                   value={cityName}
                   onChange={(e) => setCityName(e.target.value)}
-                  placeholder="e.g., Lagos"
+                  placeholder="e.g., Sokoto, Ibadan, Maiduguri"
+                  maxLength={80}
                 />
               </div>
               <div className="flex justify-end gap-2">
@@ -252,14 +289,34 @@ export default function AdminCities() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit">
-                  {editingCity ? 'Update' : 'Create'}
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? 'Saving...' : editingCity ? 'Update' : 'Create'}
                 </Button>
               </div>
             </form>
           </DialogContent>
         </Dialog>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={Boolean(cityToDelete)} onOpenChange={(open) => !open && setCityToDelete(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete City</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-slate-600">
+            Are you sure you want to delete <strong>{cityToDelete?.name}</strong>? This action cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setCityToDelete(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={confirmDeleteCity}>
+              Delete
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Table */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
@@ -285,7 +342,9 @@ export default function AdminCities() {
               {cities.map(city => (
                 <TableRow key={city.id}>
                   <TableCell className="font-medium text-slate-900">{city.name}</TableCell>
-                  <TableCell className="text-slate-700">{city.branchCount} branches</TableCell>
+                  <TableCell className="text-slate-700">
+                    {city.branchCount} {city.branchCount === 1 ? 'branch' : 'branches'}
+                  </TableCell>
                   <TableCell>
                     <Badge 
                       variant={city.is_active ? 'default' : 'secondary'}
@@ -307,7 +366,7 @@ export default function AdminCities() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => deleteCity(city)}
+                        onClick={() => requestDeleteCity(city)}
                         className="text-destructive hover:text-destructive"
                       >
                         <Trash2 className="h-4 w-4" />

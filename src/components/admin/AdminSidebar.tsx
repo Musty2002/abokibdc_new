@@ -7,6 +7,7 @@ import {
   DollarSign, 
   Bell, 
   Users, 
+  UserPlus,
   Settings,
   Plane,
   X
@@ -29,6 +30,7 @@ const superAdminNavItems = [
   { path: '/admin/currencies', label: 'Currencies', icon: Coins },
   { path: '/admin/rates', label: 'Quick Rates', icon: DollarSign },
   { path: '/admin/travel-inquiries', label: 'Travel Requests', icon: Plane },
+  { path: '/admin/members', label: 'Member Requests', icon: UserPlus },
   { path: '/admin/notifications', label: 'Notifications', icon: Bell },
   { path: '/admin/branch-admins', label: 'Branch Admins', icon: Users },
   { path: '/admin/settings', label: 'Settings', icon: Settings },

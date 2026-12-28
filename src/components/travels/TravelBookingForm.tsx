@@ -19,14 +19,26 @@ import { toast } from "@/hooks/use-toast";
 const ABOKI_TRAVELS_WHATSAPP = "2347064937199";
 const ABOKI_TRAVELS_EMAIL = "abokibdcs@gmail.com";
 
-const SERVICE_OPTIONS = [
+const DOMESTIC_SERVICE_OPTIONS = [
+  "Domestic Flight Ticket (Nigeria)",
+  "Interstate Airport Transfer & Car Hire",
+  "Local Hotel Reservation (Nigeria)",
+  "Domestic Group & Corporate Travel",
+];
+
+const INTERNATIONAL_SERVICE_OPTIONS = [
   "Executive Haramain Umrah Package (5-Star VIP)",
   "Economy Plus Umrah Package (4-Star Comfort)",
+  "Hajj & Group Pilgrimage Inquiry",
   "International Flight Ticket",
-  "Domestic Flight Ticket",
   "Visa Assistance (Saudi / UAE / UK / Schengen)",
-  "Hotel Reservation",
-  "Holiday & Vacation Tour Package",
+  "International Holiday & Tour Package",
+  "International Hotel Reservation",
+];
+
+const SERVICE_OPTIONS = [
+  ...INTERNATIONAL_SERVICE_OPTIONS,
+  ...DOMESTIC_SERVICE_OPTIONS,
 ];
 
 const DEPARTURE_CITIES = [
@@ -521,11 +533,20 @@ export default function TravelBookingForm({
                 : "w-full h-9 px-3 rounded-lg bg-background border border-input text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             }
           >
-            {SERVICE_OPTIONS.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
+            <optgroup label="International & Pilgrimage (Umrah & Hajj)">
+              {INTERNATIONAL_SERVICE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Domestic Travel (Within Nigeria)">
+              {DOMESTIC_SERVICE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </div>
 

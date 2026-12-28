@@ -27,12 +27,13 @@ import {
 } from "lucide-react";
 import abokiLogo from "@/assets/aboki-logo.jpg";
 import { Branch, CityData, branchesData, getBranchCoordinates } from "@/data/branchesData";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, subscribeToLiveCatalog } from "@/integrations/supabase/client";
 import BranchDetailSheet from "@/components/rates/BranchDetailSheet";
 import { toast } from "@/hooks/use-toast";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useNotifications } from "@/hooks/useNotifications";
 import TravelBookingForm from "@/components/travels/TravelBookingForm";
+import MemberApplicationForm from "@/components/membership/MemberApplicationForm";
 
 const getFlagCode = (currencyCode: string): string => {
   const flagMap: Record<string, string> = {
@@ -236,8 +237,7 @@ export default function AbokiWebsite() {
               };
             }),
           };
-        })
-        .filter((g) => g.branches.length > 0);
+        });
 
       const finalGroups = mappedGroups.length > 0 ? mappedGroups : branchesData;
       setCityGroups(finalGroups);
@@ -254,8 +254,12 @@ export default function AbokiWebsite() {
     const handleDbUpdate = () => {
       fetchLiveDatabase();
     };
+    const unsubscribe = subscribeToLiveCatalog(fetchLiveDatabase);
     window.addEventListener("aboki-db-updated", handleDbUpdate);
-    return () => window.removeEventListener("aboki-db-updated", handleDbUpdate);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("aboki-db-updated", handleDbUpdate);
+    };
   }, [fetchLiveDatabase]);
 
   // Flatten all branches across all cities
@@ -447,7 +451,7 @@ export default function AbokiWebsite() {
               className="w-12 h-12 rounded-full object-cover ring-2 ring-red-600/30 shadow-sm shrink-0"
             />
             <div>
-              <h1 className="font-['Playfair_Display',Georgia,serif] font-black text-lg sm:text-xl text-slate-950 tracking-tight leading-none">
+              <h1 className="font-sans font-bold text-lg sm:text-xl text-slate-950 tracking-tight leading-none">
                 ABOKI BUREAU DE CHANGE
               </h1>
               <p className="text-[11px] font-bold uppercase tracking-widest text-red-600 mt-1">
@@ -508,6 +512,13 @@ export default function AbokiWebsite() {
             >
               News
             </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection("become-member-section")}
+              className="hover:text-red-600 transition-colors uppercase tracking-wide"
+            >
+              Become a Member
+            </button>
             <Link
               to="/contact-us"
               className="hover:text-red-600 transition-colors uppercase tracking-wide"
@@ -548,6 +559,7 @@ export default function AbokiWebsite() {
               { label: "RATES", id: "rates-section" },
               { label: "TRAVELS & UMRAH", id: "travels-section" },
               { label: "BRANCHES", id: "branches-section" },
+              { label: "BECOME A MEMBER", id: "become-member-section" },
               { label: "FAQ", id: "faq-section" },
               { label: "NEWS", id: "news-section" },
             ].map((item) => (
@@ -979,164 +991,295 @@ export default function AbokiWebsite() {
             </a>
           </div>
 
-          {/* Featured Umrah & Tour Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Card 1: VIP Umrah */}
-            <div className="rounded-2xl bg-slate-900 border-2 border-amber-500/40 overflow-hidden flex flex-col justify-between">
+          {/* ===== DIVISION 1: DOMESTIC TRAVEL (Within Nigeria) ===== */}
+          <div className="space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-slate-800">
               <div>
-                <div className="relative h-48">
-                  <img
-                    src="https://images.unsplash.com/photo-1565552645632-d725f8bfc19a?auto=format&fit=crop&w=900&q=80"
-                    alt="Executive Haramain Umrah"
-                    className="w-full h-full object-cover"
-                  />
-                  <span className="absolute top-3 left-3 bg-amber-500 text-slate-950 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded">
-                    5-Star VIP Umrah
-                  </span>
-                </div>
-                <div className="p-5 space-y-3">
-                  <h3 className="text-lg font-bold text-white">
-                    Executive Haramain Umrah (10 Days)
-                  </h3>
-                  <ul className="space-y-1.5 text-xs text-slate-300">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      Saudi Umrah E-Visa & Return Flights Included
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      5-Star Clock Tower / Haram View Hotels
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      Haramain High-Speed Train & Guided Ziyarah
-                    </li>
-                  </ul>
-                </div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-red-400">
+                  <MapPin className="w-3.5 h-3.5" />
+                  Division 1 • Within Nigeria
+                </span>
+                <h3 className="text-2xl font-sans font-bold text-white mt-0.5">
+                  Domestic Travel
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Local Nigerian flights, airport transfers, and hotel reservations
+                </p>
               </div>
-              <div className="px-5 py-4 bg-slate-950/60 border-t border-slate-800 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-slate-400 uppercase block">
-                    Package From
-                  </span>
-                  <span className="text-lg font-black text-amber-400">
-                    ₦3,450,000
-                  </span>
-                </div>
-                <a
-                  href="https://wa.me/2347064937199?text=Hello%20Aboki%20BDC%20Travels!%20I%20want%20to%20book%20the%20Executive%20Haramain%20Umrah%20Package."
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
-                >
-                  Reserve Slot
-                </a>
-              </div>
+              <a
+                href="#travel-booking-form"
+                className="text-xs font-bold text-red-400 hover:text-red-300"
+              >
+                Book Domestic Flight →
+              </a>
             </div>
 
-            {/* Card 2: Economy Plus Umrah */}
-            <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col justify-between">
-              <div>
-                <div className="relative h-48">
-                  <img
-                    src="https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?auto=format&fit=crop&w=900&q=80"
-                    alt="Economy Plus Umrah"
-                    className="w-full h-full object-cover"
-                  />
-                  <span className="absolute top-3 left-3 bg-emerald-500 text-slate-950 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded">
-                    4-Star Comfort Umrah
-                  </span>
-                </div>
-                <div className="p-5 space-y-3">
-                  <h3 className="text-lg font-bold text-white">
-                    Economy Plus Umrah Package (14 Days)
-                  </h3>
-                  <ul className="space-y-1.5 text-xs text-slate-300">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      Fast-Track Saudi Umrah Visa & Return Ticket
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      Walking-Distance Makkah & Madinah Hotels
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      Full Ground VIP Bus Transfers & Scholar Guidance
-                    </li>
-                  </ul>
-                </div>
-              </div>
-              <div className="px-5 py-4 bg-slate-950/60 border-t border-slate-800 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-slate-400 uppercase block">
-                    Package From
-                  </span>
-                  <span className="text-lg font-black text-white">
-                    ₦2,350,000
-                  </span>
-                </div>
-                <a
-                  href="https://wa.me/2347064937199?text=Hello%20Aboki%20BDC%20Travels!%20I%20want%20to%20book%20the%20Economy%20Plus%20Umrah%20Package."
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                {
+                  title: "Abuja ⇄ Lagos Flights",
+                  badge: "Domestic Best Seller",
+                  price: "From ₦155,900",
+                  image:
+                    "https://images.unsplash.com/photo-1578894381163-e72c17f2d45f?auto=format&fit=crop&w=900&q=80",
+                  points: [
+                    "Round-trip & one-way daily schedules",
+                    "Flexible rebooking & instant e-ticket",
+                    "Corporate & family group discounts",
+                  ],
+                  msg: "Hello Aboki BDC Travels! I want to book a domestic flight (Abuja ⇄ Lagos).",
+                },
+                {
+                  title: "Abuja ⇄ Enugu & Kano",
+                  badge: "Popular Routes",
+                  price: "From ₦168,000",
+                  image:
+                    "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=80",
+                  points: [
+                    "Direct flights across major Nigerian cities",
+                    "Port Harcourt, Kaduna & Maiduguri desks",
+                    "Dedicated WhatsApp ticket confirmation",
+                  ],
+                  msg: "Hello Aboki BDC Travels! I want to book a domestic flight within Nigeria.",
+                },
+                {
+                  title: "Airport Transfers & Local Hotels",
+                  badge: "Ground Support",
+                  price: "Custom Quote",
+                  image:
+                    "https://images.unsplash.com/photo-1556388158-158ea5ccacbd?auto=format&fit=crop&w=900&q=80",
+                  points: [
+                    "Abuja, Lagos, Kano & PH airport pickups",
+                    "Executive & budget hotel reservations",
+                    "Seamless corporate retreat logistics",
+                  ],
+                  msg: "Hello Aboki BDC Travels! I need domestic airport transfers or a hotel booking.",
+                },
+              ].map((card) => (
+                <div
+                  key={card.title}
+                  className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col justify-between"
                 >
-                  Reserve Slot
-                </a>
+                  <div>
+                    <div className="relative h-44">
+                      <img
+                        src={card.image}
+                        alt={card.title}
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-3 left-3 bg-red-600 text-white text-[10px] font-extrabold uppercase px-2.5 py-1 rounded">
+                        {card.badge}
+                      </span>
+                    </div>
+                    <div className="p-5 space-y-3">
+                      <h4 className="text-lg font-bold text-white">{card.title}</h4>
+                      <ul className="space-y-1.5 text-xs text-slate-300">
+                        {card.points.map((pt) => (
+                          <li key={pt} className="flex items-center gap-2">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                            {pt}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                  <div className="px-5 py-4 bg-slate-950/60 border-t border-slate-800 flex items-center justify-between">
+                    <span className="text-base font-black text-white">{card.price}</span>
+                    <a
+                      href={`https://wa.me/2347064937199?text=${encodeURIComponent(card.msg)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
+                    >
+                      Book Now
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ===== DIVISION 2: INTERNATIONAL & PILGRIMAGE (Umrah & Hajj) ===== */}
+          <div className="space-y-5 pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-slate-800">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-amber-400">
+                  <Globe className="w-3.5 h-3.5" />
+                  Division 2 • Abroad & Sacred Journeys
+                </span>
+                <h3 className="text-2xl font-sans font-bold text-white mt-0.5">
+                  International & Pilgrimage (Umrah & Hajj)
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Umrah & Hajj packages, international flights, visa assistance, and holiday tours abroad
+                </p>
               </div>
+              <a
+                href="#travel-booking-form"
+                className="text-xs font-bold text-amber-400 hover:text-amber-300"
+              >
+                Book Intl / Umrah →
+              </a>
             </div>
 
-            {/* Card 3: Global Flights & Tours */}
-            <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col justify-between">
-              <div>
-                <div className="relative h-48">
-                  <img
-                    src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=80"
-                    alt="Dubai, London & Cairo Flights"
-                    className="w-full h-full object-cover"
-                  />
-                  <span className="absolute top-3 left-3 bg-red-600 text-white text-[10px] font-extrabold uppercase px-2.5 py-1 rounded">
-                    Flights & Holiday Tours
-                  </span>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Card 1: VIP Umrah */}
+              <div className="rounded-2xl bg-slate-900 border-2 border-amber-500/40 overflow-hidden flex flex-col justify-between">
+                <div>
+                  <div className="relative h-48">
+                    <img
+                      src="https://images.unsplash.com/photo-1565552645632-d725f8bfc19a?auto=format&fit=crop&w=900&q=80"
+                      alt="Executive Haramain Umrah"
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-3 left-3 bg-amber-500 text-slate-950 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded">
+                      5-Star VIP Umrah
+                    </span>
+                  </div>
+                  <div className="p-5 space-y-3">
+                    <h4 className="text-lg font-bold text-white">
+                      Executive Haramain Umrah (10 Days)
+                    </h4>
+                    <ul className="space-y-1.5 text-xs text-slate-300">
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        Saudi Umrah E-Visa & Return Flights Included
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        5-Star Clock Tower / Haram View Hotels
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        Haramain High-Speed Train & Guided Ziyarah
+                      </li>
+                    </ul>
+                  </div>
                 </div>
-                <div className="p-5 space-y-3">
-                  <h3 className="text-lg font-bold text-white">
-                    Domestic & International Flight Deals
-                  </h3>
-                  <ul className="space-y-1.5 text-xs text-slate-300">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                      Abuja ⇄ Lagos (From ₦155,900) & Enugu (₦238,502)
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                      Abuja ⇄ Cairo, London, Dubai & Jeddah Deals
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                      Magical Dubai, Egypt & Zanzibar Vacation Packages
-                    </li>
-                  </ul>
+                <div className="px-5 py-4 bg-slate-950/60 border-t border-slate-800 flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] text-slate-400 uppercase block">
+                      Package From
+                    </span>
+                    <span className="text-lg font-black text-amber-400">
+                      ₦3,450,000
+                    </span>
+                  </div>
+                  <a
+                    href="https://wa.me/2347064937199?text=Hello%20Aboki%20BDC%20Travels!%20I%20want%20to%20book%20the%20Executive%20Haramain%20Umrah%20Package."
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold"
+                  >
+                    Reserve Slot
+                  </a>
                 </div>
               </div>
-              <div className="px-5 py-4 bg-slate-950/60 border-t border-slate-800 flex items-center justify-between">
+
+              {/* Card 2: Economy Plus Umrah */}
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] text-slate-400 uppercase block">
-                    Domestic & Global
-                  </span>
-                  <span className="text-lg font-black text-white">
-                    From ₦155,900
-                  </span>
+                  <div className="relative h-48">
+                    <img
+                      src="https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?auto=format&fit=crop&w=900&q=80"
+                      alt="Economy Plus Umrah"
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-3 left-3 bg-emerald-500 text-slate-950 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded">
+                      4-Star Comfort Umrah
+                    </span>
+                  </div>
+                  <div className="p-5 space-y-3">
+                    <h4 className="text-lg font-bold text-white">
+                      Economy Plus Umrah Package (14 Days)
+                    </h4>
+                    <ul className="space-y-1.5 text-xs text-slate-300">
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        Fast-Track Saudi Umrah Visa & Return Ticket
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        Walking-Distance Makkah & Madinah Hotels
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        Full Ground VIP Bus Transfers & Scholar Guidance
+                      </li>
+                    </ul>
+                  </div>
                 </div>
-                <a
-                  href="https://wa.me/2347064937199?text=Hello%20Aboki%20BDC%20Travels!%20I%20want%20to%20book%20a%20flight%20or%20holiday%20package."
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
-                >
-                  Get Flight Quote
-                </a>
+                <div className="px-5 py-4 bg-slate-950/60 border-t border-slate-800 flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] text-slate-400 uppercase block">
+                      Package From
+                    </span>
+                    <span className="text-lg font-black text-white">
+                      ₦2,350,000
+                    </span>
+                  </div>
+                  <a
+                    href="https://wa.me/2347064937199?text=Hello%20Aboki%20BDC%20Travels!%20I%20want%20to%20book%20the%20Economy%20Plus%20Umrah%20Package."
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
+                  >
+                    Reserve Slot
+                  </a>
+                </div>
+              </div>
+
+              {/* Card 3: International Flights & Holidays */}
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col justify-between">
+                <div>
+                  <div className="relative h-48">
+                    <img
+                      src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=80"
+                      alt="Dubai, London & Cairo Flights"
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-3 left-3 bg-sky-500 text-slate-950 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded">
+                      Flights & Global Tours
+                    </span>
+                  </div>
+                  <div className="p-5 space-y-3">
+                    <h4 className="text-lg font-bold text-white">
+                      Abroad Flights, Visas & Holiday Tours
+                    </h4>
+                    <ul className="space-y-1.5 text-xs text-slate-300">
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                        Abuja ⇄ Cairo, London, Dubai & Jeddah Deals
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                        Magical Dubai, Egypt & Zanzibar Vacation Packages
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                        Saudi, UAE, UK & Schengen Visa Assistance
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+                <div className="px-5 py-4 bg-slate-950/60 border-t border-slate-800 flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] text-slate-400 uppercase block">
+                      International Fares
+                    </span>
+                    <span className="text-lg font-black text-white">
+                      From ₦904,305
+                    </span>
+                  </div>
+                  <a
+                    href="https://wa.me/2347064937199?text=Hello%20Aboki%20BDC%20Travels!%20I%20want%20to%20book%20an%20international%20flight%20or%20holiday%20package."
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
+                  >
+                    Get Quote
+                  </a>
+                </div>
               </div>
             </div>
           </div>
@@ -1234,112 +1377,151 @@ export default function AbokiWebsite() {
           </div>
 
           {/* Branch Cards Grid (Kadoo BDC Branch Cards + Live Rates & Google Map Trigger) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredBranches.map((branch) => {
-              const topCurrencies = branch.currencies.slice(0, 3);
-              return (
-                <div
-                  key={branch.id}
-                  className="bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-red-300 transition-all overflow-hidden flex flex-col justify-between"
-                >
-                  <div className="p-5 space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 mb-1">
-                          {branch.city}
-                        </span>
-                        <h3 className="text-base font-extrabold text-slate-900 uppercase">
-                          {branch.name}
-                        </h3>
-                      </div>
-                      <div className="flex items-center gap-1 text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-md">
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        {branch.rating}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5 text-xs text-slate-600 pt-1 border-t border-slate-100">
-                      <p className="flex items-start gap-2">
-                        <Phone className="w-3.5 h-3.5 text-red-600 shrink-0 mt-0.5" />
-                        <span>
-                          <strong className="text-slate-800">Phone Number:</strong>{" "}
-                          {branch.whatsappNumber || "+2347064937199"}
-                        </span>
-                      </p>
-                      <p className="flex items-start gap-2">
-                        <MapPin className="w-3.5 h-3.5 text-red-600 shrink-0 mt-0.5" />
-                        <span>
-                          <strong className="text-slate-800">Branch Location:</strong>{" "}
-                          {branch.address}
-                        </span>
-                      </p>
-                      <p className="flex items-start gap-2">
-                        <Clock className="w-3.5 h-3.5 text-red-600 shrink-0 mt-0.5" />
-                        <span>
-                          <strong className="text-slate-800">Hours:</strong>{" "}
-                          {branch.operatingHours}
-                        </span>
-                      </p>
-                    </div>
-
-                    {/* Mini Live Rate Preview */}
-                    {topCurrencies.length > 0 && (
-                      <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100 space-y-1">
-                        <div className="grid grid-cols-3 text-[10px] font-bold uppercase text-slate-400 pb-1 border-b border-slate-200">
-                          <span>Currency</span>
-                          <span className="text-center">Buy</span>
-                          <span className="text-center">Sell</span>
+          {filteredBranches.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+              <p className="text-base font-bold text-slate-900">
+                No active branches listed in {selectedCityFilter} yet.
+              </p>
+              <p className="text-sm text-slate-500">
+                Operate a BDC office in {selectedCityFilter}? Submit your branch to join our network.
+              </p>
+              <button
+                type="button"
+                onClick={() => scrollToSection("become-member-section")}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wider"
+              >
+                Become a Member — List Your Branch
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredBranches.map((branch) => {
+                const topCurrencies = branch.currencies.slice(0, 3);
+                return (
+                  <div
+                    key={branch.id}
+                    className="bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-red-300 transition-all overflow-hidden flex flex-col justify-between"
+                  >
+                    <div className="p-5 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 mb-1">
+                            {branch.city} BDC
+                          </span>
+                          <h3 className="text-base font-extrabold text-slate-900 uppercase">
+                            {branch.name}
+                          </h3>
                         </div>
-                        {topCurrencies.map((c, i) => (
-                          <div
-                            key={`${c.code}-${i}`}
-                            className="grid grid-cols-3 text-xs font-semibold py-0.5"
-                          >
-                            <span className="font-bold text-slate-800">
-                              {c.code}
-                            </span>
-                            <span className="text-center text-emerald-600">
-                              ₦{c.buyRate.toLocaleString()}
-                            </span>
-                            <span className="text-center text-red-600">
-                              ₦{c.sellRate.toLocaleString()}
-                            </span>
-                          </div>
-                        ))}
+                        <div className="flex items-center gap-1 text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-md">
+                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                          {branch.rating}
+                        </div>
                       </div>
-                    )}
-                  </div>
 
-                  <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenBranchMap(branch)}
-                      className="flex-1 py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <MapPin className="w-3.5 h-3.5 text-red-400" />
-                      Google Map & All Rates
-                    </button>
+                      <div className="space-y-1.5 text-xs text-slate-600 pt-1 border-t border-slate-100">
+                        <p className="flex items-start gap-2">
+                          <Phone className="w-3.5 h-3.5 text-red-600 shrink-0 mt-0.5" />
+                          <span>
+                            <strong className="text-slate-800">Phone Number:</strong>{" "}
+                            {branch.whatsappNumber || "+2347064937199"}
+                          </span>
+                        </p>
+                        <p className="flex items-start gap-2">
+                          <MapPin className="w-3.5 h-3.5 text-red-600 shrink-0 mt-0.5" />
+                          <span>
+                            <strong className="text-slate-800">Branch Location:</strong>{" "}
+                            {branch.address}
+                          </span>
+                        </p>
+                        <p className="flex items-start gap-2">
+                          <Clock className="w-3.5 h-3.5 text-red-600 shrink-0 mt-0.5" />
+                          <span>
+                            <strong className="text-slate-800">Hours:</strong>{" "}
+                            {branch.operatingHours}
+                          </span>
+                        </p>
+                      </div>
 
-                    <a
-                      href={`https://wa.me/${branch.whatsappNumber.replace(
-                        /[^0-9]/g,
-                        ""
-                      )}?text=${encodeURIComponent(
-                        `Hello ${branch.name}! I'm inquiring about today's exchange rates.`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="py-2 px-3 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-bold flex items-center justify-center gap-1"
-                      title="WhatsApp Branch"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      WhatsApp
-                    </a>
+                      {/* Mini Live Rate Preview */}
+                      {topCurrencies.length > 0 && (
+                        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100 space-y-1">
+                          <div className="grid grid-cols-3 text-[10px] font-bold uppercase text-slate-400 pb-1 border-b border-slate-200">
+                            <span>Currency</span>
+                            <span className="text-center">Buy</span>
+                            <span className="text-center">Sell</span>
+                          </div>
+                          {topCurrencies.map((c, i) => (
+                            <div
+                              key={`${c.code}-${i}`}
+                              className="grid grid-cols-3 text-xs font-semibold py-0.5"
+                            >
+                              <span className="font-bold text-slate-800">
+                                {c.code}
+                              </span>
+                              <span className="text-center text-emerald-600">
+                                ₦{c.buyRate.toLocaleString()}
+                              </span>
+                              <span className="text-center text-red-600">
+                                ₦{c.sellRate.toLocaleString()}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenBranchMap(branch)}
+                        className="flex-1 py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <MapPin className="w-3.5 h-3.5 text-red-400" />
+                        Google Map & All Rates
+                      </button>
+
+                      <a
+                        href={`https://wa.me/${branch.whatsappNumber.replace(
+                          /[^0-9]/g,
+                          ""
+                        )}?text=${encodeURIComponent(
+                          `Hello ${branch.name}! I'm inquiring about today's exchange rates.`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="py-2 px-3 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-bold flex items-center justify-center gap-1"
+                        title="WhatsApp Branch"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        WhatsApp
+                      </a>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ==================== BECOME A MEMBER / SUBMIT BRANCH SECTION ==================== */}
+      <section
+        id="become-member-section"
+        className="py-16 bg-slate-100 border-b border-slate-200"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="max-w-3xl space-y-2">
+            <span className="text-xs font-extrabold uppercase tracking-widest text-red-600">
+              Expand With Us
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-sans font-bold text-slate-950">
+              Become a Member
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600">
+              Register your Bureau De Change branch to appear on the Aboki Bureau De Change mobile app and official website once verified by our admin team.
+            </p>
           </div>
+          <MemberApplicationForm source="website" variant="website" />
         </div>
       </section>
 
@@ -1676,7 +1858,7 @@ export default function AbokiWebsite() {
                   alt="Aboki BDC"
                   className="w-10 h-10 rounded-full object-cover ring-2 ring-red-500/40"
                 />
-                <h3 className="font-['Playfair_Display',Georgia,serif] font-black text-lg text-white">
+                <h3 className="font-sans font-bold text-lg text-white">
                   ABOKI BUREAU DE CHANGE
                 </h3>
               </div>
@@ -1750,6 +1932,13 @@ export default function AbokiWebsite() {
                   className="text-left text-slate-400 hover:text-white"
                 >
                   Travels & Umrah
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("become-member-section")}
+                  className="text-left text-slate-400 hover:text-white"
+                >
+                  Become a Member
                 </button>
                 <Link
                   to="/contact-us"

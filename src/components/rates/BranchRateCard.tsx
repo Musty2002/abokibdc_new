@@ -57,7 +57,7 @@ const BranchRateCard = ({ branchName, currencies }: BranchRateCardProps) => {
           
           {/* Branch Name */}
           <span className="text-card-foreground font-semibold text-sm tracking-wide uppercase">
-            {branchName} RATES
+            {branchName} BDC
           </span>
         </div>
 

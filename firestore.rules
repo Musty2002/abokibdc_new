@@ -236,6 +236,38 @@ service cloud.firestore {
         (!('updated_at' in data) || (data.updated_at is string && data.updated_at.size() <= 50));
     }
 
+    function isValidMemberApplication(data) {
+      return data.keys().hasAll([
+          'reference_code', 'full_name', 'phone', 'branch_name',
+          'city_name', 'address', 'source', 'status'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'reference_code', 'full_name', 'phone', 'whatsapp_number',
+          'email', 'branch_name', 'city_name', 'address', 'operating_hours',
+          'notes', 'source', 'status', 'approved_branch_id', 'approved_city_id',
+          'reviewed_by', 'reviewed_at', 'created_at', 'updated_at'
+        ]) &&
+        data.reference_code is string && data.reference_code.size() >= 3 && data.reference_code.size() <= 30 &&
+        data.full_name is string && data.full_name.size() >= 2 && data.full_name.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40 &&
+        data.branch_name is string && data.branch_name.size() >= 2 && data.branch_name.size() <= 120 &&
+        data.city_name is string && data.city_name.size() >= 2 && data.city_name.size() <= 80 &&
+        data.address is string && data.address.size() >= 3 && data.address.size() <= 300 &&
+        data.source in ['mobile_app', 'website'] &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
+        (!('whatsapp_number' in data) || data.whatsapp_number == null || (data.whatsapp_number is string && data.whatsapp_number.size() <= 40)) &&
+        (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160)) &&
+        (!('operating_hours' in data) || data.operating_hours == null || (data.operating_hours is string && data.operating_hours.size() <= 120)) &&
+        (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 600)) &&
+        (!('approved_branch_id' in data) || data.approved_branch_id == null || (data.approved_branch_id is string && data.approved_branch_id.size() <= 128)) &&
+        (!('approved_city_id' in data) || data.approved_city_id == null || (data.approved_city_id is string && data.approved_city_id.size() <= 128)) &&
+        (!('reviewed_by' in data) || data.reviewed_by == null || (data.reviewed_by is string && data.reviewed_by.size() <= 128)) &&
+        (!('reviewed_at' in data) || data.reviewed_at == null || (data.reviewed_at is string && data.reviewed_at.size() <= 50)) &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 50)) &&
+        (!('updated_at' in data) || (data.updated_at is string && data.updated_at.size() <= 50));
+    }
+
     // 1. Cities Collection (Public read + initial bootstrap create, Admin update/delete)
     match /cities/{cityId} {
       allow get: if isValidId(cityId);
@@ -360,6 +392,18 @@ service cloud.firestore {
       allow update: if isValidId(inquiryId) && isValidTravelInquiry(incoming()) && (isAdmin() || isBranchAdmin()) &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updated_at']);
       allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    // 13. Member Applications Collection (Public pending submit, Admin-only PII read & approval)
+    match /member_applications/{applicationId} {
+      allow get: if isValidId(applicationId) && isAdmin();
+      allow list: if isAdmin() && isBoundedList();
+      allow create: if isValidId(applicationId) && isValidMemberApplication(incoming()) && incoming().status == 'pending';
+      allow update: if isValidId(applicationId) && isValidMemberApplication(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'approved_branch_id', 'approved_city_id', 'reviewed_by', 'reviewed_at', 'updated_at'
+        ]);
+      allow delete: if isValidId(applicationId) && isAdmin();
     }
   }
 }

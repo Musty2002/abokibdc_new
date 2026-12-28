@@ -103,7 +103,7 @@ const UMRAH_PACKAGES: UmrahPackage[] = [
   },
 ];
 
-const FLIGHT_DEALS: FlightDeal[] = [
+const DOMESTIC_FLIGHT_DEALS: FlightDeal[] = [
   {
     id: "abv-los",
     origin: "Abuja",
@@ -132,6 +132,23 @@ const FLIGHT_DEALS: FlightDeal[] = [
     image:
       "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=80",
   },
+  {
+    id: "abv-kan",
+    origin: "Abuja",
+    originCode: "ABV",
+    destination: "Kano",
+    destinationCode: "KAN",
+    tripType: "Round Trip",
+    cabin: "Economy",
+    dates: "Daily Departures",
+    price: 168000,
+    tag: "Daily Flight",
+    image:
+      "https://images.unsplash.com/photo-1556388158-158ea5ccacbd?auto=format&fit=crop&w=900&q=80",
+  },
+];
+
+const INTERNATIONAL_FLIGHT_DEALS: FlightDeal[] = [
   {
     id: "abv-cai",
     origin: "Abuja",
@@ -299,6 +316,7 @@ const ABOKI_TRAVELS_PHONE = "+2347064937199";
 const ABOKI_TRAVELS_EMAIL = "abokibdcs@gmail.com";
 
 export default function TravelsScreen() {
+  const [travelDivision, setTravelDivision] = useState<"all" | "domestic" | "international">("all");
   const [tripType, setTripType] = useState<"Round Trip" | "One Way">("Round Trip");
   const [cabinClass, setCabinClass] = useState("Economy");
   const [fromCity, setFromCity] = useState("Abuja (ABV)");
@@ -518,269 +536,441 @@ export default function TravelsScreen() {
         </div>
       </div>
 
-      {/* TOP FEATURED SECTION: Sacred Umrah Packages */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-400">
-              <Moon className="w-3 h-3" />
-              Sacred Pilgrimage • Top Priority
-            </span>
-            <h3 className="text-base font-extrabold text-foreground">
-              Featured Umrah Packages (Makkah & Madinah)
-            </h3>
+      {/* Division Switcher: All | Domestic Travel | International & Pilgrimage */}
+      <div className="grid grid-cols-3 gap-1.5 bg-muted p-1 rounded-xl border border-border">
+        <button
+          type="button"
+          onClick={() => setTravelDivision("all")}
+          className={`py-2 px-2 rounded-lg text-[11px] font-bold transition-colors ${
+            travelDivision === "all"
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          All Travel
+        </button>
+        <button
+          type="button"
+          onClick={() => setTravelDivision("domestic")}
+          className={`py-2 px-2 rounded-lg text-[11px] font-bold transition-colors ${
+            travelDivision === "domestic"
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Domestic
+        </button>
+        <button
+          type="button"
+          onClick={() => setTravelDivision("international")}
+          className={`py-2 px-2 rounded-lg text-[11px] font-bold transition-colors ${
+            travelDivision === "international"
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Intl & Umrah
+        </button>
+      </div>
+
+      {/* ================= DIVISION 1: DOMESTIC TRAVEL (Nigeria) ================= */}
+      {(travelDivision === "all" || travelDivision === "domestic") && (
+        <section className="space-y-3 rounded-2xl border border-border bg-card/40 p-3.5">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/70">
+            <div>
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary">
+                <MapPin className="w-3 h-3" />
+                Division 1 • Within Nigeria
+              </span>
+              <h3 className="text-base font-extrabold text-foreground">
+                Domestic Travel
+              </h3>
+              <p className="text-[11px] text-muted-foreground">
+                Local Nigerian flights, airport transfers & hotel stays
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="space-y-3">
-          {UMRAH_PACKAGES.map((pkg) => (
-            <div
-              key={pkg.id}
-              className="bg-card rounded-2xl border-2 border-amber-500/40 overflow-hidden shadow-md"
-            >
-              <div className="relative h-44 w-full bg-slate-950">
-                <img
-                  src={pkg.image}
-                  alt={pkg.title}
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/45 to-transparent" />
-
-                <span className="absolute top-2.5 left-2.5 bg-amber-500 text-slate-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded-md shadow-xs">
-                  {pkg.tier}
-                </span>
-
-                <span className="absolute top-2.5 right-2.5 bg-slate-950/85 text-amber-300 text-[10px] font-semibold px-2 py-0.5 rounded-md flex items-center gap-1 border border-amber-400/30">
-                  <Clock className="w-2.5 h-2.5" />
-                  {pkg.duration}
-                </span>
-
-                <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                  <p className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
-                    {pkg.departureWindow}
-                  </p>
-                  <h4 className="text-base font-bold leading-snug">{pkg.title}</h4>
-                </div>
-              </div>
-
-              <div className="p-3.5 space-y-3">
-                <div className="grid grid-cols-1 gap-1.5">
-                  {pkg.inclusions.map((inc) => (
-                    <div
-                      key={inc}
-                      className="flex items-start gap-1.5 text-[11px] text-card-foreground/90"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>{inc}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between pt-2.5 border-t border-border/70">
-                  <div>
-                    <span className="text-[9px] text-muted-foreground uppercase block font-semibold">
-                      All-Inclusive Package From
-                    </span>
-                    <span className="text-base font-black text-primary">
-                      ₦{pkg.price.toLocaleString()}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground ml-1">
-                      / person
+          <div className="space-y-2.5">
+            {DOMESTIC_FLIGHT_DEALS.map((deal) => (
+              <div
+                key={deal.id}
+                className="bg-card rounded-xl border border-border overflow-hidden shadow-xs hover:border-primary/40 transition-colors"
+              >
+                <div className="flex items-stretch">
+                  <div className="w-28 sm:w-32 relative shrink-0 bg-slate-200">
+                    <img
+                      src={deal.image}
+                      alt={`${deal.origin} to ${deal.destination}`}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                    <span className="absolute top-1.5 left-1.5 bg-slate-900/80 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded">
+                      {deal.tag}
                     </span>
                   </div>
 
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() =>
-                      openQuickBooking(
-                        `Umrah Package: ${pkg.title}`,
-                        `${pkg.tier} • ${pkg.duration} • Starting from ₦${pkg.price.toLocaleString()}`
-                      )
-                    }
-                    className="h-8 px-3.5 text-xs font-bold bg-primary hover:bg-primary/90 text-white rounded-lg shadow-xs"
-                  >
-                    Book Umrah
-                    <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Section 2: Best Flight Deals for Your Next Trip */}
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
-              Featured Flight Offers
-            </p>
-            <h3 className="text-sm font-bold text-foreground">
-              Best Flight Deals for Your Next Trip
-            </h3>
-          </div>
-          <span className="text-[10px] text-muted-foreground font-medium">
-            Round Trip • Economy
-          </span>
-        </div>
-
-        <div className="space-y-2.5">
-          {FLIGHT_DEALS.map((deal) => (
-            <div
-              key={deal.id}
-              className="bg-card rounded-xl border border-border overflow-hidden shadow-xs hover:border-primary/40 transition-colors"
-            >
-              <div className="flex items-stretch">
-                <div className="w-28 sm:w-32 relative shrink-0 bg-slate-200">
-                  <img
-                    src={deal.image}
-                    alt={`${deal.origin} to ${deal.destination}`}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
-                  />
-                  <span className="absolute top-1.5 left-1.5 bg-slate-900/80 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded">
-                    {deal.tag}
-                  </span>
-                </div>
-
-                <div className="flex-1 p-3 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between gap-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-card-foreground">
-                          {deal.origin}
-                        </span>
-                        <span className="text-[10px] text-primary font-bold">⇄</span>
-                        <span className="text-xs font-bold text-card-foreground">
-                          {deal.destination}
+                  <div className="flex-1 p-3 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between gap-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-bold text-card-foreground">
+                            {deal.origin}
+                          </span>
+                          <span className="text-[10px] text-primary font-bold">⇄</span>
+                          <span className="text-xs font-bold text-card-foreground">
+                            {deal.destination}
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-mono text-muted-foreground">
+                          {deal.originCode}-{deal.destinationCode}
                         </span>
                       </div>
-                      <span className="text-[10px] font-mono text-muted-foreground">
-                        {deal.originCode}-{deal.destinationCode}
-                      </span>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">
+                        {deal.tripType} • {deal.cabin}
+                      </p>
+                      <p className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1">
+                        <Calendar className="w-2.5 h-2.5 text-primary" />
+                        {deal.dates}
+                      </p>
                     </div>
 
-                    <p className="text-[10px] text-muted-foreground mt-0.5">
-                      {deal.tripType} • {deal.cabin}
-                    </p>
-                    <p className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1">
-                      <Calendar className="w-2.5 h-2.5 text-primary" />
-                      {deal.dates}
-                    </p>
-                  </div>
+                    <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-border/60">
+                      <div>
+                        <span className="text-[9px] text-muted-foreground block uppercase">
+                          Starting from
+                        </span>
+                        <span className="text-sm font-extrabold text-primary">
+                          ₦{deal.price.toLocaleString()}
+                        </span>
+                      </div>
 
-                  <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-border/60">
-                    <div>
-                      <span className="text-[9px] text-muted-foreground block uppercase">
-                        Starting from
-                      </span>
-                      <span className="text-sm font-extrabold text-primary">
-                        ₦{deal.price.toLocaleString()}
-                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() =>
+                          openQuickBooking(
+                            `Domestic Flight: ${deal.origin} ⇄ ${deal.destination}`,
+                            `${deal.tripType} (${deal.cabin}) • ${deal.dates} • ₦${deal.price.toLocaleString()}`
+                          )
+                        }
+                        className="h-7 px-3 text-[11px] font-semibold bg-primary hover:bg-primary/90 text-white rounded-lg"
+                      >
+                        Book Now
+                      </Button>
                     </div>
-
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() =>
-                        openQuickBooking(
-                          `Flight Deal: ${deal.origin} ⇄ ${deal.destination}`,
-                          `${deal.tripType} (${deal.cabin}) • ${deal.dates} • ₦${deal.price.toLocaleString()}`
-                        )
-                      }
-                      className="h-7 px-3 text-[11px] font-semibold bg-primary hover:bg-primary/90 text-white rounded-lg"
-                    >
-                      Book Now
-                    </Button>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
 
-      {/* Section 3: Tours & Vacations */}
-      <section className="space-y-2.5">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
-            Tours & Vacations
-          </p>
-          <h3 className="text-sm font-bold text-foreground">
-            Turn Your Travel Dreams Into Reality
-          </h3>
-        </div>
-
-        <div className="space-y-3">
-          {TOUR_PACKAGES.map((tour) => (
-            <div
-              key={tour.id}
-              className="bg-card rounded-xl border border-border overflow-hidden shadow-xs"
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() =>
+                openQuickBooking(
+                  "Domestic Airport Transfers",
+                  "Reliable airport pickups and interstate transfers across Abuja, Lagos, Kano & PH."
+                )
+              }
+              className="text-left bg-card p-2.5 rounded-xl border border-border hover:border-primary/40 flex items-center gap-2"
             >
-              <div className="relative h-40 w-full bg-slate-900">
-                <img
-                  src={tour.image}
-                  alt={tour.title}
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent" />
-                <span className="absolute top-2.5 left-2.5 bg-amber-500 text-slate-950 text-[10px] font-bold px-2 py-0.5 rounded-md">
-                  {tour.badge}
-                </span>
-                <span className="absolute top-2.5 right-2.5 bg-slate-900/80 text-white text-[10px] font-medium px-2 py-0.5 rounded-md flex items-center gap-1">
-                  <Clock className="w-2.5 h-2.5 text-amber-400" />
-                  {tour.duration}
-                </span>
+              <Car className="w-4 h-4 text-primary shrink-0" />
+              <span className="text-[11px] font-bold text-card-foreground leading-tight">
+                Airport Transfers
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                openQuickBooking(
+                  "Domestic Hotel Reservations",
+                  "Corporate and family hotel stays in Abuja, Lagos, Kano, Port Harcourt & more."
+                )
+              }
+              className="text-left bg-card p-2.5 rounded-xl border border-border hover:border-primary/40 flex items-center gap-2"
+            >
+              <Building2 className="w-4 h-4 text-primary shrink-0" />
+              <span className="text-[11px] font-bold text-card-foreground leading-tight">
+                Local Hotels
+              </span>
+            </button>
+          </div>
+        </section>
+      )}
 
-                <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                  <p className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
-                    {tour.title}
-                  </p>
-                  <h4 className="text-base font-bold leading-snug">{tour.subtitle}</h4>
-                </div>
-              </div>
+      {/* ================= DIVISION 2: INTERNATIONAL & PILGRIMAGE (UMRAH / HAJJ) ================= */}
+      {(travelDivision === "all" || travelDivision === "international") && (
+        <div className="space-y-4 rounded-2xl border border-amber-500/30 bg-card/40 p-3.5">
+          <div className="pb-2 border-b border-border/70">
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-500">
+              <Globe className="w-3 h-3" />
+              Division 2 • Abroad & Sacred Journeys
+            </span>
+            <h3 className="text-base font-extrabold text-foreground">
+              International & Pilgrimage (Umrah / Hajj)
+            </h3>
+            <p className="text-[11px] text-muted-foreground">
+              Umrah & Hajj packages, international flights, visas & global tours
+            </p>
+          </div>
 
-              <div className="p-3 space-y-2.5">
-                <div className="grid grid-cols-1 gap-1">
-                  {tour.highlights.map((item) => (
-                    <div
-                      key={item}
-                      className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
-                    >
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                      <span>{item}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between pt-2 border-t border-border/60">
-                  <span className="text-[11px] font-medium text-slate-600">
-                    All-inclusive visa, hotel & tours
-                  </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() =>
-                      openQuickBooking(
-                        `Tour Package: ${tour.title} (${tour.subtitle})`,
-                        `${tour.duration} • Includes: ${tour.highlights.join(", ")}`
-                      )
-                    }
-                    className="h-7 px-3 text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg"
-                  >
-                    Explore Package
-                    <ArrowRight className="w-3 h-3 ml-1" />
-                  </Button>
-                </div>
-              </div>
+          {/* Sacred Umrah Packages */}
+          <section className="space-y-3">
+            <div className="flex items-center gap-1.5">
+              <Moon className="w-3.5 h-3.5 text-amber-500" />
+              <h4 className="text-sm font-bold text-foreground">
+                Umrah & Pilgrimage Packages (Makkah & Madinah)
+              </h4>
             </div>
-          ))}
+
+            <div className="space-y-3">
+              {UMRAH_PACKAGES.map((pkg) => (
+                <div
+                  key={pkg.id}
+                  className="bg-card rounded-2xl border-2 border-amber-500/40 overflow-hidden shadow-md"
+                >
+                  <div className="relative h-44 w-full bg-slate-950">
+                    <img
+                      src={pkg.image}
+                      alt={pkg.title}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/45 to-transparent" />
+
+                    <span className="absolute top-2.5 left-2.5 bg-amber-500 text-slate-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded-md shadow-xs">
+                      {pkg.tier}
+                    </span>
+
+                    <span className="absolute top-2.5 right-2.5 bg-slate-950/85 text-amber-300 text-[10px] font-semibold px-2 py-0.5 rounded-md flex items-center gap-1 border border-amber-400/30">
+                      <Clock className="w-2.5 h-2.5" />
+                      {pkg.duration}
+                    </span>
+
+                    <div className="absolute bottom-2.5 left-3 right-3 text-white">
+                      <p className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
+                        {pkg.departureWindow}
+                      </p>
+                      <h4 className="text-base font-bold leading-snug">{pkg.title}</h4>
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 space-y-3">
+                    <div className="grid grid-cols-1 gap-1.5">
+                      {pkg.inclusions.map((inc) => (
+                        <div
+                          key={inc}
+                          className="flex items-start gap-1.5 text-[11px] text-card-foreground/90"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                          <span>{inc}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2.5 border-t border-border/70">
+                      <div>
+                        <span className="text-[9px] text-muted-foreground uppercase block font-semibold">
+                          All-Inclusive Package From
+                        </span>
+                        <span className="text-base font-black text-primary">
+                          ₦{pkg.price.toLocaleString()}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground ml-1">
+                          / person
+                        </span>
+                      </div>
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() =>
+                          openQuickBooking(
+                            `Umrah Package: ${pkg.title}`,
+                            `${pkg.tier} • ${pkg.duration} • Starting from ₦${pkg.price.toLocaleString()}`
+                          )
+                        }
+                        className="h-8 px-3.5 text-xs font-bold bg-primary hover:bg-primary/90 text-white rounded-lg shadow-xs"
+                      >
+                        Book Umrah
+                        <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* International Flight Deals */}
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-bold text-foreground">
+                International Flight Deals
+              </h4>
+              <span className="text-[10px] text-muted-foreground font-medium">
+                Round Trip • Economy
+              </span>
+            </div>
+
+            <div className="space-y-2.5">
+              {INTERNATIONAL_FLIGHT_DEALS.map((deal) => (
+                <div
+                  key={deal.id}
+                  className="bg-card rounded-xl border border-border overflow-hidden shadow-xs hover:border-primary/40 transition-colors"
+                >
+                  <div className="flex items-stretch">
+                    <div className="w-28 sm:w-32 relative shrink-0 bg-slate-200">
+                      <img
+                        src={deal.image}
+                        alt={`${deal.origin} to ${deal.destination}`}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                      <span className="absolute top-1.5 left-1.5 bg-slate-900/80 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded">
+                        {deal.tag}
+                      </span>
+                    </div>
+
+                    <div className="flex-1 p-3 flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-center justify-between gap-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-bold text-card-foreground">
+                              {deal.origin}
+                            </span>
+                            <span className="text-[10px] text-primary font-bold">⇄</span>
+                            <span className="text-xs font-bold text-card-foreground">
+                              {deal.destination}
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-mono text-muted-foreground">
+                            {deal.originCode}-{deal.destinationCode}
+                          </span>
+                        </div>
+
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          {deal.tripType} • {deal.cabin}
+                        </p>
+                        <p className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1">
+                          <Calendar className="w-2.5 h-2.5 text-primary" />
+                          {deal.dates}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-border/60">
+                        <div>
+                          <span className="text-[9px] text-muted-foreground block uppercase">
+                            Starting from
+                          </span>
+                          <span className="text-sm font-extrabold text-primary">
+                            ₦{deal.price.toLocaleString()}
+                          </span>
+                        </div>
+
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() =>
+                            openQuickBooking(
+                              `International Flight: ${deal.origin} ⇄ ${deal.destination}`,
+                              `${deal.tripType} (${deal.cabin}) • ${deal.dates} • ₦${deal.price.toLocaleString()}`
+                            )
+                          }
+                          className="h-7 px-3 text-[11px] font-semibold bg-primary hover:bg-primary/90 text-white rounded-lg"
+                        >
+                          Book Now
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* International Holiday Tours & Vacations */}
+          <section className="space-y-2.5">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                Holidays & Visas Abroad
+              </p>
+              <h4 className="text-sm font-bold text-foreground">
+                International Tour Packages
+              </h4>
+            </div>
+
+            <div className="space-y-3">
+              {TOUR_PACKAGES.map((tour) => (
+                <div
+                  key={tour.id}
+                  className="bg-card rounded-xl border border-border overflow-hidden shadow-xs"
+                >
+                  <div className="relative h-40 w-full bg-slate-900">
+                    <img
+                      src={tour.image}
+                      alt={tour.title}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent" />
+                    <span className="absolute top-2.5 left-2.5 bg-amber-500 text-slate-950 text-[10px] font-bold px-2 py-0.5 rounded-md">
+                      {tour.badge}
+                    </span>
+                    <span className="absolute top-2.5 right-2.5 bg-slate-900/80 text-white text-[10px] font-medium px-2 py-0.5 rounded-md flex items-center gap-1">
+                      <Clock className="w-2.5 h-2.5 text-amber-400" />
+                      {tour.duration}
+                    </span>
+
+                    <div className="absolute bottom-2.5 left-3 right-3 text-white">
+                      <p className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
+                        {tour.title}
+                      </p>
+                      <h4 className="text-base font-bold leading-snug">{tour.subtitle}</h4>
+                    </div>
+                  </div>
+
+                  <div className="p-3 space-y-2.5">
+                    <div className="grid grid-cols-1 gap-1">
+                      {tour.highlights.map((item) => (
+                        <div
+                          key={item}
+                          className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
+                        >
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                          <span>{item}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-border/60">
+                      <span className="text-[11px] font-medium text-slate-600">
+                        All-inclusive visa, hotel & tours
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() =>
+                          openQuickBooking(
+                            `Tour Package: ${tour.title} (${tour.subtitle})`,
+                            `${tour.duration} • Includes: ${tour.highlights.join(", ")}`
+                          )
+                        }
+                        className="h-7 px-3 text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg"
+                      >
+                        Explore Package
+                        <ArrowRight className="w-3 h-3 ml-1" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
-      </section>
+      )}
 
       {/* Section 4: Our Services - What We Do */}
       <section className="space-y-2.5">

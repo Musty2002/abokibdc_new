@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import WebsitePageLayout from "./WebsitePageLayout";
 import { Branch, branchesData, getBranchCoordinates } from "@/data/branchesData";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, subscribeToLiveCatalog } from "@/integrations/supabase/client";
 import BranchDetailSheet from "@/components/rates/BranchDetailSheet";
 import { toast } from "@/hooks/use-toast";
 
@@ -89,6 +89,12 @@ export default function ContactUsPage() {
 
   useEffect(() => {
     fetchBranches();
+    const unsubscribe = subscribeToLiveCatalog(fetchBranches);
+    window.addEventListener("aboki-db-updated", fetchBranches);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("aboki-db-updated", fetchBranches);
+    };
   }, [fetchBranches]);
 
   const buildWhatsAppLink = () => {

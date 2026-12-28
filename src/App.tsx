@@ -27,6 +27,7 @@ import AdminSettings from "./pages/admin/AdminSettings";
 import AdminSetup from "./pages/admin/AdminSetup";
 import AdminMyBranch from "./pages/admin/AdminMyBranch";
 import AdminTravelInquiries from "./pages/admin/AdminTravelInquiries";
+import AdminMemberRequests from "./pages/admin/AdminMemberRequests";
 import { AdminLayout } from "./components/admin/AdminLayout";
 import { AdminProtectedRoute } from "./components/admin/AdminProtectedRoute";
 
@@ -209,6 +210,7 @@ const App = () => {
                     <Route path="currencies" element={<AdminCurrencies />} />
                     <Route path="rates" element={<AdminRates />} />
                     <Route path="travel-inquiries" element={<AdminTravelInquiries />} />
+                    <Route path="members" element={<AdminMemberRequests />} />
                     <Route path="notifications" element={<AdminNotifications />} />
                     <Route path="branch-admins" element={<AdminBranchAdmins />} />
                     <Route path="my-branch" element={<AdminMyBranch />} />

@@ -24,7 +24,7 @@ const MobileHeader = ({
           />
           <div className="min-w-0 flex-1">
             <h1
-              className="font-['Playfair_Display',Georgia,serif] font-black text-[16px] sm:text-[18px] text-white tracking-[0.01em] leading-tight truncate drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]"
+              className="font-sans font-bold text-[16px] sm:text-[18px] text-white tracking-[0.01em] leading-tight truncate drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]"
             >
               Aboki Bureau De Change
             </h1>

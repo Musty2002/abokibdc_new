@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, forwardRef, useCallback } from "react";
 import { Share2, MapPin, RefreshCw } from "lucide-react";
 import { ConverterSkeleton } from "@/components/ui/LoadingSkeleton";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, subscribeToLiveCatalog } from "@/integrations/supabase/client";
 import { branchesData } from "@/data/branchesData";
 import { toast } from "@/hooks/use-toast";
 
@@ -128,8 +128,12 @@ const ConverterScreen = forwardRef<HTMLDivElement, ConverterScreenProps>(
 
     useEffect(() => {
       loadBranchRates();
+      const unsubscribe = subscribeToLiveCatalog(loadBranchRates);
       window.addEventListener("aboki-db-updated", loadBranchRates);
-      return () => window.removeEventListener("aboki-db-updated", loadBranchRates);
+      return () => {
+        unsubscribe();
+        window.removeEventListener("aboki-db-updated", loadBranchRates);
+      };
     }, [loadBranchRates]);
 
     const currentBranch = useMemo(

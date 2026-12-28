@@ -1,13 +1,15 @@
 import { useState, useEffect, forwardRef, useCallback, useMemo } from "react";
-import { Bell, Plus, Trash2 } from "lucide-react";
+import { Bell, Plus, Trash2, UserPlus } from "lucide-react";
 import { Branch, CityData, branchesData, getBranchCoordinates } from "@/data/branchesData";
 import CityCard from "@/components/rates/CityCard";
 import BranchDetailSheet from "@/components/rates/BranchDetailSheet";
 import RateAlertModal from "@/components/rates/RateAlertModal";
 import SearchFilter from "@/components/rates/SearchFilter";
 import { RateCardSkeleton } from "@/components/ui/LoadingSkeleton";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import MemberApplicationForm from "@/components/membership/MemberApplicationForm";
 import { useRateAlerts } from "@/hooks/useRateAlerts";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, subscribeToLiveCatalog } from "@/integrations/supabase/client";
 
 interface BDCRatesScreenProps {
   onRefresh?: () => Promise<void>;
@@ -20,6 +22,8 @@ const BDCRatesScreen = forwardRef<HTMLDivElement, BDCRatesScreenProps>(
     const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null);
     const [showBranchDetail, setShowBranchDetail] = useState(false);
     const [showRateAlert, setShowRateAlert] = useState(false);
+    const [showMemberForm, setShowMemberForm] = useState(false);
+    const [memberDefaultCity, setMemberDefaultCity] = useState("");
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCurrencies, setSelectedCurrencies] = useState<string[]>([]);
 
@@ -120,8 +124,7 @@ const BDCRatesScreen = forwardRef<HTMLDivElement, BDCRatesScreenProps>(
                 };
               }),
             };
-          })
-          .filter((city) => city.branches.length > 0);
+          });
 
         const nextData = cityData.length > 0 ? cityData : branchesData;
         setData(nextData);
@@ -149,8 +152,15 @@ const BDCRatesScreen = forwardRef<HTMLDivElement, BDCRatesScreenProps>(
         fetchBranches();
         refreshAlerts();
       };
+      const unsubscribe = subscribeToLiveCatalog(() => {
+        fetchBranches();
+        refreshAlerts();
+      });
       window.addEventListener("aboki-db-updated", handleDbUpdate);
-      return () => window.removeEventListener("aboki-db-updated", handleDbUpdate);
+      return () => {
+        unsubscribe();
+        window.removeEventListener("aboki-db-updated", handleDbUpdate);
+      };
     }, [fetchBranches, refreshAlerts]);
 
     const handleBranchSelect = (branch: Branch) => {
@@ -178,6 +188,11 @@ const BDCRatesScreen = forwardRef<HTMLDivElement, BDCRatesScreenProps>(
             .toLowerCase()
             .includes(searchQuery.toLowerCase());
 
+          // When no search/currency filters are active, keep newly added empty cities visible too
+          if (!searchQuery && selectedCurrencies.length === 0 && cityGroup.branches.length === 0) {
+            return cityGroup;
+          }
+
           const matchingBranches = cityGroup.branches.filter((branch) => {
             const branchMatchesSearch =
               !searchQuery ||
@@ -199,7 +214,17 @@ const BDCRatesScreen = forwardRef<HTMLDivElement, BDCRatesScreenProps>(
             branches: matchingBranches,
           };
         })
-        .filter((cityGroup) => cityGroup.branches.length > 0);
+        .filter((cityGroup) => {
+          if (!searchQuery && selectedCurrencies.length === 0) return true;
+          if (
+            searchQuery &&
+            selectedCurrencies.length === 0 &&
+            cityGroup.city.toLowerCase().includes(searchQuery.toLowerCase())
+          ) {
+            return true;
+          }
+          return cityGroup.branches.length > 0;
+        });
     }, [data, searchQuery, selectedCurrencies]);
 
     if (isLoading) {
@@ -224,33 +249,64 @@ const BDCRatesScreen = forwardRef<HTMLDivElement, BDCRatesScreenProps>(
             onClearFilters={handleClearFilters}
           />
 
-          {/* Rate Alerts Banner & Action */}
-          <div className="bg-card rounded-xl p-3 border border-border shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Bell className="w-4 h-4 text-primary" />
+          {/* Split Action Row: Half Rate Alerts | Half Become a Member */}
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              {/* Left Half: Rate Alerts */}
+              <button
+                type="button"
+                onClick={() => setShowRateAlert(true)}
+                className="bg-card rounded-xl p-3 border border-border shadow-sm hover:border-primary/40 active:scale-[0.98] transition-all text-left flex flex-col justify-between gap-2.5"
+              >
+                <div className="flex items-start justify-between gap-1.5">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                    <Bell className="w-4 h-4 text-primary" />
+                  </div>
+                  <span className="inline-flex items-center gap-0.5 px-2 py-1 bg-primary text-primary-foreground rounded-md text-[10px] font-bold">
+                    <Plus className="w-3 h-3" />
+                    Add
+                  </span>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-card-foreground">
+                  <p className="text-xs font-bold text-card-foreground leading-tight">
                     Rate Alerts ({alerts.length})
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Get notified when currencies hit your target rate
+                  <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">
+                    Notify on target rate
                   </p>
                 </div>
-              </div>
+              </button>
+
+              {/* Right Half: Become a Member */}
               <button
-                onClick={() => setShowRateAlert(true)}
-                className="flex items-center gap-1 px-2.5 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium active:scale-95 transition-transform"
+                type="button"
+                onClick={() => {
+                  setMemberDefaultCity("");
+                  setShowMemberForm(true);
+                }}
+                className="bg-primary text-primary-foreground rounded-xl p-3 border border-primary shadow-sm hover:bg-primary/90 active:scale-[0.98] transition-all text-left flex flex-col justify-between gap-2.5"
               >
-                <Plus className="w-3.5 h-3.5" />
-                Add Alert
+                <div className="flex items-start justify-between gap-1.5">
+                  <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                    <UserPlus className="w-4 h-4 text-white" />
+                  </div>
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-white/90 bg-white/15 px-2 py-1 rounded-md">
+                    Join
+                  </span>
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-white leading-tight">
+                    Become a Member
+                  </p>
+                  <p className="text-[10px] text-white/80 mt-0.5 leading-snug">
+                    List your BDC branch
+                  </p>
+                </div>
               </button>
             </div>
 
             {alerts.length > 0 && (
-              <div className="mt-2.5 pt-2.5 border-t border-border/60 space-y-1.5">
+              <div className="bg-card rounded-xl p-2.5 border border-border space-y-1.5">
                 {alerts.slice(0, 3).map((alert) => (
                   <div
                     key={alert.id}
@@ -290,6 +346,10 @@ const BDCRatesScreen = forwardRef<HTMLDivElement, BDCRatesScreenProps>(
                 key={cityData.city}
                 cityData={cityData}
                 onBranchSelect={handleBranchSelect}
+                onBecomeMember={(cityName) => {
+                  setMemberDefaultCity(cityName);
+                  setShowMemberForm(true);
+                }}
               />
             ))
           )}
@@ -310,6 +370,19 @@ const BDCRatesScreen = forwardRef<HTMLDivElement, BDCRatesScreenProps>(
             if (!open) refreshAlerts();
           }}
         />
+
+        {/* Become a Member / Submit Branch Drawer */}
+        <Drawer open={showMemberForm} onOpenChange={setShowMemberForm}>
+          <DrawerContent className="bg-card border-border rounded-t-2xl max-h-[88vh]">
+            <div className="p-4 overflow-y-auto">
+              <MemberApplicationForm
+                source="mobile_app"
+                variant="mobile"
+                defaultCity={memberDefaultCity}
+              />
+            </div>
+          </DrawerContent>
+        </Drawer>
       </>
     );
   }

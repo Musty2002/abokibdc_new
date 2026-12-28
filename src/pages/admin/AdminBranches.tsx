@@ -24,6 +24,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
@@ -50,11 +56,22 @@ export default function AdminBranches() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [cityFilter, setCityFilter] = useState<string>('all');
+  const [branchToDelete, setBranchToDelete] = useState<Branch | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     fetchData();
   }, []);
+
+  function getReadableError(error: any, fallback: string) {
+    const raw = error?.message || '';
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed?.error || fallback;
+    } catch {
+      return raw || fallback;
+    }
+  }
 
   async function fetchData() {
     try {
@@ -88,7 +105,7 @@ export default function AdminBranches() {
     if (error) {
       toast({
         title: 'Error',
-        description: 'Failed to update branch status',
+        description: getReadableError(error, 'Failed to update branch status'),
         variant: 'destructive',
       });
       return;
@@ -106,26 +123,26 @@ export default function AdminBranches() {
     });
   }
 
-  async function deleteBranch(branchId: string) {
-    if (!confirm('Are you sure you want to delete this branch? This action cannot be undone.')) {
-      return;
-    }
+  async function confirmDeleteBranch() {
+    if (!branchToDelete) return;
+    const target = branchToDelete;
+    setBranchToDelete(null);
 
     const { error } = await supabase
       .from('branches')
       .delete()
-      .eq('id', branchId);
+      .eq('id', target.id);
 
     if (error) {
       toast({
         title: 'Error',
-        description: 'Failed to delete branch',
+        description: getReadableError(error, 'Failed to delete branch'),
         variant: 'destructive',
       });
       return;
     }
 
-    setBranches(prev => prev.filter(b => b.id !== branchId));
+    setBranches(prev => prev.filter(b => b.id !== target.id));
     toast({
       title: 'Success',
       description: 'Branch deleted successfully',
@@ -155,7 +172,7 @@ export default function AdminBranches() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Branches</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Manage all BDC branch locations
+            Manage all BDC branch locations (changes reflect live on app & website)
           </p>
         </div>
         <Button asChild>
@@ -165,6 +182,26 @@ export default function AdminBranches() {
           </Link>
         </Button>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={Boolean(branchToDelete)} onOpenChange={(open) => !open && setBranchToDelete(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Branch</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-slate-600">
+            Are you sure you want to delete <strong>{branchToDelete?.name}</strong>? This action cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setBranchToDelete(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={confirmDeleteBranch}>
+              Delete
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
@@ -243,15 +280,15 @@ export default function AdminBranches() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                          <Link to={`/admin/branches/${branch.id}`}>
+                          <Link to={`/admin/branches/${branch.id}/edit`}>
                             <Eye className="mr-2 h-4 w-4" />
-                            View
+                            View / Edit
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
                           <Link to={`/admin/branches/${branch.id}/edit`}>
                             <Edit className="mr-2 h-4 w-4" />
-                            Edit
+                            Edit Location & Rates
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem
@@ -260,7 +297,7 @@ export default function AdminBranches() {
                           {branch.is_active ? 'Deactivate' : 'Activate'}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => deleteBranch(branch.id)}
+                          onClick={() => setBranchToDelete(branch)}
                           className="text-destructive"
                         >
                           <Trash2 className="mr-2 h-4 w-4" />

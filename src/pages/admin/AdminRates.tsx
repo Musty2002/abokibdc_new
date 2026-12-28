@@ -109,13 +109,28 @@ export default function AdminRates() {
     setIsSaving(true);
 
     try {
-      const updates = Object.entries(editedRates).map(([rateId, values]) => ({
-        id: rateId,
-        buy_rate: parseFloat(values.buy_rate),
-        sell_rate: parseFloat(values.sell_rate),
-        updated_by: user?.id,
-        updated_at: new Date().toISOString(),
-      }));
+      const updates = Object.entries(editedRates).map(([rateId, values]) => {
+        const existing = rates.find((r) => r.id === rateId);
+        const buyRaw = values.buy_rate !== undefined ? values.buy_rate : String(existing?.buy_rate ?? 0);
+        const sellRaw = values.sell_rate !== undefined ? values.sell_rate : String(existing?.sell_rate ?? 0);
+        const buyParsed = parseFloat(buyRaw);
+        const sellParsed = parseFloat(sellRaw);
+
+        if (!Number.isFinite(buyParsed) || buyParsed < 0 || buyParsed > 1000000) {
+          throw new Error('All buy rates must be valid numbers between 0 and 1,000,000.');
+        }
+        if (!Number.isFinite(sellParsed) || sellParsed < 0 || sellParsed > 1000000) {
+          throw new Error('All sell rates must be valid numbers between 0 and 1,000,000.');
+        }
+
+        return {
+          id: rateId,
+          buy_rate: buyParsed,
+          sell_rate: sellParsed,
+          updated_by: user?.id || null,
+          updated_at: new Date().toISOString(),
+        };
+      });
 
       for (const update of updates) {
         const { error } = await supabase
@@ -131,14 +146,15 @@ export default function AdminRates() {
       }
 
       // Update local state
+      const updateMap = new Map(updates.map((u) => [u.id, u]));
       setRates(prev =>
         prev.map(rate => {
-          const edited = editedRates[rate.id];
-          if (edited) {
+          const u = updateMap.get(rate.id);
+          if (u) {
             return {
               ...rate,
-              buy_rate: parseFloat(edited.buy_rate),
-              sell_rate: parseFloat(edited.sell_rate),
+              buy_rate: u.buy_rate,
+              sell_rate: u.sell_rate,
             };
           }
           return rate;
@@ -148,13 +164,20 @@ export default function AdminRates() {
       setEditedRates({});
 
       toast({
-        title: 'Success',
-        description: `Updated ${updates.length} rate(s)`,
+        title: 'Rates Updated Live',
+        description: `Updated ${updates.length} rate(s) across app & website.`,
       });
     } catch (error: any) {
+      let message = error?.message || 'Failed to save changes';
+      try {
+        const parsed = JSON.parse(message);
+        if (parsed?.error) message = parsed.error;
+      } catch {
+        // plain string message
+      }
       toast({
         title: 'Error',
-        description: error.message || 'Failed to save changes',
+        description: message,
         variant: 'destructive',
       });
     } finally {

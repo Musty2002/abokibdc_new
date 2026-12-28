@@ -11,6 +11,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -60,6 +66,19 @@ export default function AdminBranchForm() {
   });
 
   const [rates, setRates] = useState<BranchRate[]>([]);
+  const [newCityDialogOpen, setNewCityDialogOpen] = useState(false);
+  const [newCityName, setNewCityName] = useState('');
+  const [isCreatingCity, setIsCreatingCity] = useState(false);
+
+  function getReadableError(error: any, fallback: string) {
+    const raw = error?.message || '';
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed?.error || fallback;
+    } catch {
+      return raw || fallback;
+    }
+  }
 
   useEffect(() => {
     fetchData();
@@ -162,29 +181,128 @@ export default function AdminBranchForm() {
     ));
   }
 
+  async function handleCreateInlineCity(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanName = newCityName.trim();
+    if (!cleanName) return;
+
+    const existing = cities.find(
+      (c) => c.name.trim().toLowerCase() === cleanName.toLowerCase()
+    );
+    if (existing) {
+      setFormData((prev) => ({ ...prev, cityId: existing.id }));
+      setNewCityDialogOpen(false);
+      setNewCityName('');
+      toast({ title: 'City Selected', description: `"${existing.name}" already exists and was selected.` });
+      return;
+    }
+
+    setIsCreatingCity(true);
+    try {
+      const { data, error } = await supabase
+        .from('cities')
+        .insert({ name: cleanName, is_active: true })
+        .select()
+        .single();
+      if (error) throw error;
+      const created = { id: data.id, name: data.name };
+      const cityCoords = getBranchCoordinates({ city: created.name });
+      setCities((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+      setFormData((prev) => ({
+        ...prev,
+        cityId: created.id,
+        latitude: id ? prev.latitude : cityCoords.lat,
+        longitude: id ? prev.longitude : cityCoords.lng,
+      }));
+      setNewCityDialogOpen(false);
+      setNewCityName('');
+      toast({ title: 'City Added', description: `"${created.name}" created and selected.` });
+    } catch (error: any) {
+      toast({
+        title: 'Error Creating City',
+        description: getReadableError(error, 'Failed to create city'),
+        variant: 'destructive',
+      });
+    } finally {
+      setIsCreatingCity(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
-    if (!formData.name || !formData.address || !formData.cityId) {
+    const cleanName = formData.name.trim();
+    const cleanAddress = formData.address.trim();
+    const cleanHours = formData.operatingHours.trim() || '8:00 AM - 5:00 PM';
+
+    if (!cleanName || !cleanAddress || !formData.cityId) {
       toast({
         title: 'Error',
-        description: 'Please fill in all required fields',
+        description: 'Please fill in branch name, city, and address.',
         variant: 'destructive',
       });
       return;
+    }
+
+    const selectedCity = cities.find((c) => c.id === formData.cityId);
+    const fallbackCoords = getBranchCoordinates({ city: selectedCity?.name });
+    const lat = Number.isFinite(Number(formData.latitude))
+      ? Math.max(-90, Math.min(90, Number(formData.latitude)))
+      : fallbackCoords.lat;
+    const lng = Number.isFinite(Number(formData.longitude))
+      ? Math.max(-180, Math.min(180, Number(formData.longitude)))
+      : fallbackCoords.lng;
+
+    // Validate rates strictly before touching the database
+    const sanitizedRates: {
+      currency_id: string;
+      denomination: string | null;
+      buy_rate: number;
+      sell_rate: number;
+    }[] = [];
+
+    for (const r of rates) {
+      if (!r.buy_rate && !r.sell_rate) continue;
+      const buy = parseFloat(r.buy_rate);
+      const sell = parseFloat(r.sell_rate);
+      if (!Number.isFinite(buy) || buy < 0 || buy > 1000000) {
+        toast({
+          title: 'Invalid Buy Rate',
+          description: 'Buy rates must be valid numbers between 0 and 1,000,000.',
+          variant: 'destructive',
+        });
+        return;
+      }
+      if (!Number.isFinite(sell) || sell < 0 || sell > 1000000) {
+        toast({
+          title: 'Invalid Sell Rate',
+          description: 'Sell rates must be valid numbers between 0 and 1,000,000.',
+          variant: 'destructive',
+        });
+        return;
+      }
+      sanitizedRates.push({
+        currency_id: r.currency_id,
+        denomination: r.denomination.trim() ? r.denomination.trim().slice(0, 50) : null,
+        buy_rate: buy,
+        sell_rate: sell,
+      });
     }
 
     setIsSaving(true);
 
     try {
       const branchPayload = {
-        name: formData.name,
-        address: formData.address,
+        name: cleanName.slice(0, 120),
+        address: cleanAddress.slice(0, 300),
         city_id: formData.cityId,
-        whatsapp_number: formData.whatsappNumber || null,
-        operating_hours: formData.operatingHours,
-        latitude: Number(formData.latitude),
-        longitude: Number(formData.longitude),
+        whatsapp_number: formData.whatsappNumber.trim()
+          ? formData.whatsappNumber.trim().slice(0, 40)
+          : null,
+        operating_hours: cleanHours.slice(0, 120),
+        latitude: lat,
+        longitude: lng,
+        is_active: true,
       };
 
       let branchId = id;
@@ -207,44 +325,55 @@ export default function AdminBranchForm() {
         branchId = data.id;
       }
 
-      // Handle rates
-      if (branchId) {
-        // Delete existing rates
-        await supabase
+      if (branchId && (isEditing || sanitizedRates.length > 0)) {
+        const { error: deleteErr } = await supabase
           .from('branch_rates')
           .delete()
           .eq('branch_id', branchId);
 
-        // Insert new rates
-        const validRates = rates.filter(r => r.buy_rate && r.sell_rate);
-        if (validRates.length > 0) {
+        if (deleteErr) {
+          console.warn('Could not clear previous branch rates:', deleteErr);
+        }
+
+        if (sanitizedRates.length > 0) {
           const { error: ratesError } = await supabase
             .from('branch_rates')
             .insert(
-              validRates.map(r => ({
+              sanitizedRates.map((r) => ({
                 branch_id: branchId,
                 currency_id: r.currency_id,
-                denomination: r.denomination || null,
-                buy_rate: parseFloat(r.buy_rate),
-                sell_rate: parseFloat(r.sell_rate),
-                updated_by: user?.id,
+                denomination: r.denomination,
+                buy_rate: r.buy_rate,
+                sell_rate: r.sell_rate,
+                updated_by: user?.id || null,
               }))
             );
 
-          if (ratesError) throw ratesError;
+          if (ratesError) {
+            toast({
+              title: 'Branch Saved (Rates Issue)',
+              description: getReadableError(
+                ratesError,
+                'Branch was saved, but some currency rates could not be saved.'
+              ),
+              variant: 'destructive',
+            });
+            navigate(`/admin/branches/${branchId}/edit`);
+            return;
+          }
         }
       }
 
       toast({
         title: 'Success',
-        description: `Branch ${isEditing ? 'updated' : 'created'} successfully`,
+        description: `Branch ${isEditing ? 'updated' : 'created'} and synced live to app & website.`,
       });
 
       navigate('/admin/branches');
     } catch (error: any) {
       toast({
-        title: 'Error',
-        description: error.message || 'Failed to save branch',
+        title: 'Error Saving Branch',
+        description: getReadableError(error, 'Failed to save branch'),
         variant: 'destructive',
       });
     } finally {
@@ -293,7 +422,17 @@ export default function AdminBranchForm() {
               />
             </div>
             <div className="space-y-2">
-              <Label>City *</Label>
+              <div className="flex items-center justify-between">
+                <Label>City / Town *</Label>
+                <button
+                  type="button"
+                  onClick={() => setNewCityDialogOpen(true)}
+                  className="text-xs font-semibold text-red-600 hover:underline flex items-center gap-0.5"
+                >
+                  <Plus className="h-3 w-3" />
+                  Add New Town
+                </button>
+              </div>
               <Select
                 value={formData.cityId}
                 onValueChange={(value) => {
@@ -520,6 +659,39 @@ export default function AdminBranchForm() {
           </Button>
         </div>
       </form>
+
+      {/* Inline Add New Town/City Dialog */}
+      <Dialog open={newCityDialogOpen} onOpenChange={setNewCityDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Town / City</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleCreateInlineCity} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="inline-city-name">Town / City Name</Label>
+              <Input
+                id="inline-city-name"
+                value={newCityName}
+                onChange={(e) => setNewCityName(e.target.value)}
+                placeholder="e.g., Sokoto, Maiduguri, Ibadan"
+                maxLength={80}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setNewCityDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isCreatingCity || !newCityName.trim()}>
+                {isCreatingCity ? 'Adding...' : 'Add & Select'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
