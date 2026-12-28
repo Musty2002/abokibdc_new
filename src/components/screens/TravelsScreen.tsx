@@ -315,7 +315,7 @@ const ABOKI_TRAVELS_PHONE = "+2347064937199";
 const ABOKI_TRAVELS_EMAIL = "abokibdcs@gmail.com";
 
 export default function TravelsScreen() {
-  const [travelDivision, setTravelDivision] = useState<"all" | "domestic" | "international">("all");
+  const [travelDivision, setTravelDivision] = useState<"domestic" | "international">("domestic");
 
   // Booking drawer state
   const [bookingOpen, setBookingOpen] = useState(false);
@@ -356,19 +356,8 @@ export default function TravelsScreen() {
 
   return (
     <div className="flex flex-col gap-5 p-4 pb-10">
-      {/* Division Switcher: All | Domestic Travel | International & Pilgrimage */}
-      <div className="grid grid-cols-3 gap-1.5 bg-muted p-1 rounded-xl border border-border">
-        <button
-          type="button"
-          onClick={() => setTravelDivision("all")}
-          className={`py-2 px-2 rounded-lg text-[11px] font-bold transition-colors ${
-            travelDivision === "all"
-              ? "bg-primary text-primary-foreground shadow-xs"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          All Travel
-        </button>
+      {/* Division Switcher: Domestic Travel | International & Pilgrimage */}
+      <div className="grid grid-cols-2 gap-1.5 bg-muted p-1 rounded-xl border border-border">
         <button
           type="button"
           onClick={() => setTravelDivision("domestic")}
@@ -394,7 +383,7 @@ export default function TravelsScreen() {
       </div>
 
       {/* ================= DIVISION 1: DOMESTIC TRAVEL (Nigeria) ================= */}
-      {(travelDivision === "all" || travelDivision === "domestic") && (
+      {travelDivision === "domestic" && (
         <section className="space-y-3 rounded-2xl border border-border bg-card/40 p-3.5">
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/70">
             <div>
@@ -521,7 +510,7 @@ export default function TravelsScreen() {
       )}
 
       {/* ================= DIVISION 2: INTERNATIONAL & PILGRIMAGE (UMRAH / HAJJ) ================= */}
-      {(travelDivision === "all" || travelDivision === "international") && (
+      {travelDivision === "international" && (
         <div className="space-y-4 rounded-2xl border border-amber-500/30 bg-card/40 p-3.5">
           <div className="pb-2 border-b border-border/70">
             <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-500">
