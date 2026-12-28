@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   Plane,
   Calendar,
-  Users,
   MapPin,
   Sparkles,
   Building2,
@@ -317,13 +316,6 @@ const ABOKI_TRAVELS_EMAIL = "abokibdcs@gmail.com";
 
 export default function TravelsScreen() {
   const [travelDivision, setTravelDivision] = useState<"all" | "domestic" | "international">("all");
-  const [tripType, setTripType] = useState<"Round Trip" | "One Way">("Round Trip");
-  const [cabinClass, setCabinClass] = useState("Economy");
-  const [fromCity, setFromCity] = useState("Abuja (ABV)");
-  const [toCity, setToCity] = useState("Jeddah (JED)");
-  const [departDate, setDepartDate] = useState("2026-05-29");
-  const [returnDate, setReturnDate] = useState("2026-06-08");
-  const [passengers, setPassengers] = useState("1 Adult");
 
   // Booking drawer state
   const [bookingOpen, setBookingOpen] = useState(false);
@@ -337,16 +329,6 @@ export default function TravelsScreen() {
     setBookingSubject(subject);
     setBookingSubtitle(subtitle);
     setBookingOpen(true);
-  };
-
-  const handleFlightSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const summary = `${fromCity} → ${toCity} (${tripType}, ${cabinClass})`;
-    const datesInfo =
-      tripType === "Round Trip"
-        ? `Depart: ${departDate} • Return: ${returnDate} • ${passengers}`
-        : `Depart: ${departDate} • ${passengers}`;
-    openQuickBooking(`Flight Booking: ${summary}`, datesInfo);
   };
 
   const handleConfirmWhatsAppBooking = () => {
@@ -374,168 +356,6 @@ export default function TravelsScreen() {
 
   return (
     <div className="flex flex-col gap-5 p-4 pb-10">
-      {/* Hero Banner - Aboki BDC Travels */}
-      <div className="relative rounded-2xl overflow-hidden bg-slate-950 text-white shadow-md border border-slate-800">
-        <img
-          src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&q=80"
-          alt="Aboki BDC Travels"
-          className="absolute inset-0 w-full h-full object-cover opacity-35"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-red-950/40" />
-
-        <div className="relative p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary text-white text-[10px] font-bold uppercase tracking-wider">
-              <Plane className="w-3 h-3" />
-              Aboki BDC Travels
-            </span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-300 bg-white/10 px-2.5 py-1 rounded-md backdrop-blur-xs">
-              <Moon className="w-3 h-3" />
-              IATA & Umrah Accredited
-            </span>
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-[11px] uppercase tracking-widest text-amber-300 font-semibold">
-              Where Every Journey Begins Right
-            </p>
-            <h2 className="text-xl font-['Playfair_Display',Georgia,serif] font-black leading-tight text-white">
-              Aboki BDC Travels & Tours
-            </h2>
-            <p className="text-xs text-slate-200 leading-relaxed">
-              Sacred Umrah & Hajj packages, global flight ticketing at the best fares, luxury hotel reservations, and stress-free visa processing.
-            </p>
-          </div>
-
-          {/* Flight Search / Quote Widget */}
-          <form
-            onSubmit={handleFlightSearchSubmit}
-            className="bg-white/95 backdrop-blur-md text-slate-900 rounded-xl p-3.5 space-y-3 shadow-lg border border-white/40 mt-2"
-          >
-            {/* Trip Type & Cabin Selector */}
-            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-              <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg">
-                {(["Round Trip", "One Way"] as const).map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => setTripType(type)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
-                      tripType === type
-                        ? "bg-primary text-white shadow-xs"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    {type}
-                  </button>
-                ))}
-              </div>
-
-              <select
-                value={cabinClass}
-                onChange={(e) => setCabinClass(e.target.value)}
-                aria-label="Cabin Class"
-                className="text-[11px] font-semibold bg-slate-100 text-slate-800 rounded-lg px-2 py-1 border-none focus:ring-1 focus:ring-primary"
-              >
-                <option value="Economy">Economy</option>
-                <option value="Premium Economy">Premium Economy</option>
-                <option value="Business Class">Business Class</option>
-                <option value="First Class">First Class</option>
-              </select>
-            </div>
-
-            {/* Origin & Destination */}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label className="text-[10px] font-semibold text-slate-500 uppercase">
-                  From
-                </Label>
-                <div className="relative mt-0.5">
-                  <MapPin className="w-3.5 h-3.5 text-primary absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <Input
-                    value={fromCity}
-                    onChange={(e) => setFromCity(e.target.value)}
-                    className="h-8 pl-8 text-xs font-medium bg-slate-50 border-slate-200"
-                    placeholder="Abuja (ABV)"
-                  />
-                </div>
-              </div>
-              <div>
-                <Label className="text-[10px] font-semibold text-slate-500 uppercase">
-                  To
-                </Label>
-                <div className="relative mt-0.5">
-                  <Plane className="w-3.5 h-3.5 text-primary absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <Input
-                    value={toCity}
-                    onChange={(e) => setToCity(e.target.value)}
-                    className="h-8 pl-8 text-xs font-medium bg-slate-50 border-slate-200"
-                    placeholder="Destination city"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Dates & Passengers */}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label className="text-[10px] font-semibold text-slate-500 uppercase">
-                  Departure
-                </Label>
-                <div className="relative mt-0.5">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <Input
-                    type="date"
-                    value={departDate}
-                    onChange={(e) => setDepartDate(e.target.value)}
-                    className="h-8 pl-8 text-[11px] bg-slate-50 border-slate-200"
-                  />
-                </div>
-              </div>
-              {tripType === "Round Trip" ? (
-                <div>
-                  <Label className="text-[10px] font-semibold text-slate-500 uppercase">
-                    Return
-                  </Label>
-                  <div className="relative mt-0.5">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <Input
-                      type="date"
-                      value={returnDate}
-                      onChange={(e) => setReturnDate(e.target.value)}
-                      className="h-8 pl-8 text-[11px] bg-slate-50 border-slate-200"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <Label className="text-[10px] font-semibold text-slate-500 uppercase">
-                    Passengers
-                  </Label>
-                  <div className="relative mt-0.5">
-                    <Users className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <Input
-                      value={passengers}
-                      onChange={(e) => setPassengers(e.target.value)}
-                      className="h-8 pl-8 text-xs bg-slate-50 border-slate-200"
-                      placeholder="1 Adult"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <Button
-              type="submit"
-              className="w-full h-9 bg-primary hover:bg-primary/90 text-white text-xs font-bold rounded-lg shadow-xs"
-            >
-              <Plane className="w-3.5 h-3.5 mr-1.5" />
-              Search & Book with Aboki BDC Travels
-            </Button>
-          </form>
-        </div>
-      </div>
-
       {/* Division Switcher: All | Domestic Travel | International & Pilgrimage */}
       <div className="grid grid-cols-3 gap-1.5 bg-muted p-1 rounded-xl border border-border">
         <button
